@@ -61,6 +61,15 @@ export const api = {
     allExpenses: (token?: string | null) => apiFetch("/finance/reset/all", { method: "DELETE" }, token),
     cardExpenses: (cardId: number, token?: string | null) => apiFetch(`/finance/reset/card/${cardId}`, { method: "DELETE" }, token),
   },
+  groups: {
+    mine: (token?: string | null) => apiFetch("/groups/mine", undefined, token),
+    feed: (token?: string | null) => apiFetch("/groups/feed", undefined, token),
+    create: (data: { name: string; emoji?: string }, token?: string | null) =>
+      apiFetch("/groups", { method: "POST", body: JSON.stringify(data) }, token),
+    join: (code: string, token?: string | null) =>
+      apiFetch("/groups/join", { method: "POST", body: JSON.stringify({ code }) }, token),
+    leave: (token?: string | null) => apiFetch("/groups/leave", { method: "DELETE" }, token),
+  },
 };
 
 export interface AttachedImage {

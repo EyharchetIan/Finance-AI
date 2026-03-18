@@ -62,6 +62,7 @@ Unauthenticated users are always redirected to `/login`. The `AuthRedirect` comp
 - `app/receipt-scanner.tsx` — Camera/library → AI vision scan → auto-add to transactions
 - `app/discounts.tsx` — AI discount finder based on spending patterns + location
 - `app/ai-assistant.tsx` — Floating AI assistant modal (accessible from all tabs via sparkle button)
+- `app/group.tsx` — Group collaboration screen (create group, join by code, shared feed, member list)
 
 ### Key Files
 

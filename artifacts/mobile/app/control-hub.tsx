@@ -1,7 +1,7 @@
 import React, { useState, useCallback } from "react";
 import {
   View, Text, StyleSheet, ScrollView, TouchableOpacity,
-  Switch, Modal, Platform, Alert, ActivityIndicator,
+  Switch, Modal, Platform, Alert, ActivityIndicator, Image,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Feather, Ionicons } from "@expo/vector-icons";
@@ -11,6 +11,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/lib/auth";
 import { useFinance } from "@/context/FinanceContext";
 import { useLanguage } from "@/context/LanguageContext";
+import { useBackground, PRESET_BACKGROUNDS } from "@/context/BackgroundContext";
 import { api } from "@/lib/api";
 import Colors from "@/constants/colors";
 
@@ -90,6 +91,7 @@ export default function ControlHubScreen() {
   const { token } = useAuth();
   const { transactions, goals, budget, healthScore, monthlySpending, activeCardId, setActiveCardId, refetchAll } = useFinance();
   const { lang, setLang, t } = useLanguage();
+  const { backgroundId, setPreset, setCustomPhoto, clearBackground } = useBackground();
   const qc = useQueryClient();
 
   const { data: cards = [] } = useQuery({ queryKey: ["cards"], queryFn: () => api.cards.list(token), enabled: !!token });
@@ -196,6 +198,63 @@ export default function ControlHubScreen() {
               {lang === "es" && <Feather name="check" size={14} color={Colors.primary} />}
             </TouchableOpacity>
           </View>
+        </View>
+
+        {/* ── Appearance ── */}
+        <View style={styles.section}>
+          <SectionHeader emoji="🎨" label="Appearance" sublabel="Customize your dashboard background" />
+          <View style={styles.bgGrid}>
+            {PRESET_BACKGROUNDS.map(bg => (
+              <TouchableOpacity
+                key={bg.id}
+                style={[styles.bgSwatch, backgroundId === bg.id && styles.bgSwatchActive]}
+                onPress={() => { tap(); setPreset(bg.id); }}
+              >
+                {bg.source ? (
+                  <Image source={bg.source} style={styles.bgSwatchImg} />
+                ) : (
+                  <View style={[styles.bgSwatchImg, { backgroundColor: Colors.background, alignItems: "center", justifyContent: "center" }]}>
+                    <Feather name="minus" size={16} color={Colors.textMuted} />
+                  </View>
+                )}
+                <Text style={[styles.bgSwatchLabel, backgroundId === bg.id && { color: Colors.primary }]} numberOfLines={1}>{bg.label}</Text>
+                {backgroundId === bg.id && (
+                  <View style={styles.bgCheckBadge}><Feather name="check" size={10} color={Colors.background} /></View>
+                )}
+              </TouchableOpacity>
+            ))}
+            <TouchableOpacity
+              style={styles.bgSwatch}
+              onPress={async () => {
+                try {
+                  const { default: ImagePicker } = await import("expo-image-picker");
+                  const result = await ImagePicker.launchImageLibraryAsync({
+                    mediaTypes: ImagePicker.MediaTypeOptions.Images,
+                    allowsEditing: true,
+                    aspect: [9, 16],
+                    quality: 0.7,
+                  });
+                  if (!result.canceled && result.assets[0]) {
+                    setCustomPhoto(result.assets[0].uri);
+                    tap("medium");
+                  }
+                } catch {
+                  Alert.alert("Photo Library", "Could not access photos. Check permissions.");
+                }
+              }}
+            >
+              <View style={[styles.bgSwatchImg, { backgroundColor: Colors.card, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: Colors.border, borderStyle: "dashed" }]}>
+                <Feather name="image" size={18} color={Colors.textSecondary} />
+              </View>
+              <Text style={styles.bgSwatchLabel}>Custom</Text>
+            </TouchableOpacity>
+          </View>
+          {backgroundId !== "none" && (
+            <TouchableOpacity onPress={() => { tap(); clearBackground(); }} style={styles.clearBgBtn}>
+              <Feather name="x" size={13} color={Colors.textSecondary} />
+              <Text style={styles.clearBgText}>Remove background</Text>
+            </TouchableOpacity>
+          )}
         </View>
 
         {/* ── Cards & Accounts ── */}
@@ -454,6 +513,15 @@ const styles = StyleSheet.create({
   goalTrack: { height: 5, backgroundColor: Colors.border, borderRadius: 3, overflow: "hidden" },
   goalFill: { height: 5, borderRadius: 3 },
   goalSub: { fontFamily: "Inter_400Regular", fontSize: 11, color: Colors.textMuted },
+
+  bgGrid: { flexDirection: "row", flexWrap: "wrap", gap: 10, marginTop: 4 },
+  bgSwatch: { alignItems: "center", gap: 5, width: "22%", position: "relative" },
+  bgSwatchActive: {},
+  bgSwatchImg: { width: "100%", aspectRatio: 0.56, borderRadius: 10, overflow: "hidden" },
+  bgSwatchLabel: { fontFamily: "Inter_400Regular", fontSize: 10, color: Colors.textSecondary, textAlign: "center" },
+  bgCheckBadge: { position: "absolute", top: 5, right: 2, width: 18, height: 18, borderRadius: 9, backgroundColor: Colors.primary, alignItems: "center", justifyContent: "center" },
+  clearBgBtn: { flexDirection: "row", alignItems: "center", gap: 6, paddingTop: 12 },
+  clearBgText: { fontFamily: "Inter_400Regular", fontSize: 13, color: Colors.textSecondary },
 
   overlay: { flex: 1, backgroundColor: "rgba(0,0,0,0.7)", alignItems: "center", justifyContent: "center", paddingHorizontal: 30 },
   confirmBox: { backgroundColor: Colors.card, borderRadius: 24, padding: 28, width: "100%", borderWidth: 1, borderColor: Colors.border },

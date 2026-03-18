@@ -19,6 +19,7 @@ import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { AuthProvider, useAuth } from "@/lib/auth";
 import { FinanceProvider } from "@/context/FinanceContext";
 import { LanguageProvider } from "@/context/LanguageContext";
+import { BackgroundProvider } from "@/context/BackgroundContext";
 import { queryClient } from "@/lib/query-client";
 import { isTutorialDone } from "@/app/welcome-tutorial";
 import Colors from "@/constants/colors";
@@ -86,6 +87,7 @@ function AppShell() {
         <Stack.Screen name="what-if" options={{ headerShown: false, animation: "slide_from_right" }} />
         <Stack.Screen name="achievements" options={{ headerShown: false, animation: "slide_from_right" }} />
         <Stack.Screen name="control-hub" options={{ headerShown: false, animation: "slide_from_right" }} />
+        <Stack.Screen name="group" options={{ headerShown: false, animation: "slide_from_right" }} />
       </Stack>
     </FinanceProvider>
   );
@@ -112,11 +114,13 @@ export default function RootLayout() {
           <GestureHandlerRootView style={{ flex: 1 }}>
             <KeyboardProvider>
               <StatusBar style="light" />
-              <LanguageProvider>
-                <AuthProvider>
-                  <AppShell />
-                </AuthProvider>
-              </LanguageProvider>
+              <BackgroundProvider>
+                <LanguageProvider>
+                  <AuthProvider>
+                    <AppShell />
+                  </AuthProvider>
+                </LanguageProvider>
+              </BackgroundProvider>
             </KeyboardProvider>
           </GestureHandlerRootView>
         </QueryClientProvider>

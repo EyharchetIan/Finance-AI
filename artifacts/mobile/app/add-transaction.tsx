@@ -7,6 +7,9 @@ import { Feather } from "@expo/vector-icons";
 import { router } from "expo-router";
 import * as Haptics from "expo-haptics";
 import { useFinance } from "@/context/FinanceContext";
+import { useAuth } from "@/lib/auth";
+import { useQuery } from "@tanstack/react-query";
+import { api } from "@/lib/api";
 import Colors from "@/constants/colors";
 
 const CATEGORIES = ["Food", "Groceries", "Transport", "Gas", "Shopping", "Entertainment", "Subscriptions", "Health", "Education", "Travel", "Bills", "Rent", "Other"];
@@ -23,6 +26,7 @@ const QUICK_MERCHANTS = ["Starbucks", "Amazon", "Netflix", "Uber", "Whole Foods"
 export default function AddTransactionScreen() {
   const insets = useSafeAreaInsets();
   const { addTransaction } = useFinance();
+  const { token } = useAuth();
   const [form, setForm] = useState({
     merchant: "",
     amount: "",
@@ -30,9 +34,16 @@ export default function AddTransactionScreen() {
     type: "expense" as "expense" | "income",
     note: "",
     isRecurring: false,
+    isShared: false,
     date: new Date().toISOString().split("T")[0],
   });
   const [saving, setSaving] = useState(false);
+
+  const { data: group } = useQuery({
+    queryKey: ["group"],
+    queryFn: () => api.groups.mine(token),
+    enabled: !!token,
+  });
 
   async function handleSave() {
     if (!form.merchant || !form.amount) return;
@@ -45,6 +56,8 @@ export default function AddTransactionScreen() {
         type: form.type,
         note: form.note || null,
         isRecurring: form.isRecurring,
+        isShared: form.isShared && !!group,
+        groupId: form.isShared && group ? group.id : null,
         date: new Date(form.date).toISOString(),
       });
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
@@ -172,6 +185,26 @@ export default function AddTransactionScreen() {
             <View style={[styles.toggleThumb, form.isRecurring && styles.toggleThumbOn]} />
           </View>
         </TouchableOpacity>
+
+        {group && (
+          <TouchableOpacity
+            style={[styles.recurringRow, form.isShared && { borderColor: `${Colors.primary}60` }]}
+            onPress={() => { setForm(f => ({ ...f, isShared: !f.isShared })); Haptics.selectionAsync(); }}
+          >
+            <View style={{ flex: 1 }}>
+              <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+                <Text style={styles.recurringLabel}>Share with group</Text>
+                <View style={{ backgroundColor: `${Colors.primary}20`, borderRadius: 6, paddingHorizontal: 6, paddingVertical: 2 }}>
+                  <Text style={{ fontFamily: "Inter_600SemiBold", fontSize: 10, color: Colors.primary }}>{group.name}</Text>
+                </View>
+              </View>
+              <Text style={styles.recurringSubLabel}>Visible to all group members</Text>
+            </View>
+            <View style={[styles.toggle, form.isShared && styles.toggleOn]}>
+              <View style={[styles.toggleThumb, form.isShared && styles.toggleThumbOn]} />
+            </View>
+          </TouchableOpacity>
+        )}
 
         <TouchableOpacity style={styles.submitBtn} onPress={handleSave} disabled={saving || !form.merchant || !form.amount}>
           <Text style={styles.submitBtnText}>{saving ? "Saving..." : "Add Transaction"}</Text>

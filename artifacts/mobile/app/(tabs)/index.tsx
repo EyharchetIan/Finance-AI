@@ -1,7 +1,7 @@
 import React, { useMemo } from "react";
 import {
   View, Text, StyleSheet, ScrollView, TouchableOpacity,
-  RefreshControl, Platform, Dimensions, Animated,
+  RefreshControl, Platform, Dimensions, Animated, ImageBackground,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useBottomTabBarHeight } from "@react-navigation/bottom-tabs";
@@ -11,6 +11,7 @@ import * as Haptics from "expo-haptics";
 import { useFinance } from "@/context/FinanceContext";
 import { useAuth } from "@/lib/auth";
 import { useLanguage } from "@/context/LanguageContext";
+import { useBackground } from "@/context/BackgroundContext";
 import { SpendingDonut, SpendingDonutLegend } from "@/components/SpendingDonut";
 import { WeeklyBar, buildWeeklyData } from "@/components/WeeklyBar";
 import Colors from "@/constants/colors";
@@ -321,14 +322,19 @@ export default function HomeScreen() {
   }
 
   const { lang } = useLanguage();
+  const { currentSource } = useBackground();
   const hour = new Date().getHours();
   const greeting = hour < 12 ? (lang === "es" ? "Buenos días" : "Good morning") : hour < 17 ? (lang === "es" ? "Buenas tardes" : "Good afternoon") : (lang === "es" ? "Buenas noches" : "Good evening");
   const name = user?.firstName ?? "Saver";
   const budgetPct = totalIncome > 0 ? Math.min(1, monthlySpending / totalIncome) : 0;
   const budgetColor = budgetPct >= 0.9 ? Colors.red : budgetPct >= 0.7 ? Colors.gold : Colors.primary;
 
+  const Wrapper = currentSource ? ImageBackground : View;
+  const wrapperProps = currentSource ? { source: currentSource, style: styles.container, imageStyle: { opacity: 0.22 } } : { style: styles.container };
+
   return (
-    <View style={styles.container}>
+    <Wrapper {...wrapperProps}>
+      {currentSource && <View style={{ ...StyleSheet.absoluteFillObject, backgroundColor: Colors.background, opacity: 0.78 }} />}
       <ScrollView
         contentContainerStyle={{ paddingBottom: tabBarHeight + 20 }}
         showsVerticalScrollIndicator={false}
@@ -575,7 +581,7 @@ export default function HomeScreen() {
           )}
         </View>
       </ScrollView>
-    </View>
+    </Wrapper>
   );
 }
 

@@ -224,10 +224,18 @@ export default function MoreScreen() {
         <View style={styles.section}>
           <View style={styles.menuGroup}>
             <MenuItem
-              icon="share-2"
-              label="Invite Friends"
-              sublabel="Share your savings progress & invite friends"
+              icon="users"
+              label="Group & Invite"
+              sublabel="Share spending, create or join a group"
               color={Colors.primary}
+              badge="NEW"
+              onPress={() => router.push("/group")}
+            />
+            <MenuItem
+              icon="share-2"
+              label="Share SmartMoney"
+              sublabel="Invite friends to the app"
+              color="#38BDF8"
               onPress={async () => {
                 try {
                   const { Share } = await import("react-native");
