@@ -419,45 +419,76 @@ Today's date is ${new Date().toISOString().split("T")[0]}.`;
 // ─── AI Discounts Finder ──────────────────────────────────────────────────────
 router.post("/ai/discounts", async (req, res) => {
   try {
-    const { location, topCategories, monthlySpend, goals } = req.body;
-    const prompt = `You are a personal finance assistant helping find discounts and savings opportunities.
+    const { location, bank, cardNetwork, topCategories, monthlySpend, goals } = req.body;
 
-User profile:
+    const networkGuide: Record<string, string> = {
+      visa: "Visa Offers & Perks portal (offers.visa.com), Visa Checkout benefits, Visa Signature/Infinite lounge access, Visa cashback partner network (Rakuten, etc.), Visa concierge services",
+      mastercard: "Mastercard Priceless Cities experiences, Mastercard Offers portal, World/World Elite benefits, Mastercard Shop & Win, identity theft resolution, price protection tools",
+      amex: "Amex Offers (amexoffers.com), Membership Rewards points multipliers, Pay-Over-Time features, Amex statement credits (streaming, dining, travel), Global Lounge Collection, ShopRunner membership, Amex Platinum / Gold category benefits",
+      other: "General debit/prepaid card benefits, bank loyalty programs, fee-free ATM networks, cashback debit rewards",
+    };
+
+    const networkTips = networkGuide[cardNetwork] || networkGuide["other"];
+
+    const prompt = `You are an expert personal finance advisor specializing in finding REAL, SPECIFIC savings opportunities.
+
+USER PROFILE:
 - Location: ${location || "Not specified"}
-- Top spending categories: ${topCategories?.join(", ") || "general"}
-- Monthly spend: $${monthlySpend || 0}
+- Bank: ${bank || "Not specified"}
+- Card network: ${cardNetwork?.toUpperCase() || "Not specified"}
+- Top spending categories: ${topCategories?.join(", ") || "general spending"}
+- Monthly expenses: $${monthlySpend || 0}
 - Financial goals: ${goals || "save money"}
 
-Find 6 specific, actionable discount and savings opportunities tailored to this user. Focus on:
-1. Cashback apps and credit card offers
-2. Subscription alternatives or downgrades
-3. Local deals or store loyalty programs
-4. Coupon sites or discount codes
-5. Price comparison opportunities
-6. Time-sensitive promotions
+YOUR TASK:
+Find 8 HIGHLY SPECIFIC, ACTIONABLE deals for this EXACT user profile. Every deal must be:
+1. Available in or applicable to: ${location}
+2. Specific to ${cardNetwork?.toUpperCase() || "their card"} cardholders or ${bank || "their bank"} customers whenever possible
+3. Based on their real spending in: ${topCategories?.join(", ") || "general"}
 
-Respond with a JSON array of exactly 6 items:
-[
-  {
-    "title": "Short title",
-    "description": "1-2 sentence actionable description",
-    "category": "one of: cashback, subscription, grocery, dining, transport, shopping, utilities, entertainment",
-    "estimatedSavings": "$X/month or $X one-time",
-    "emoji": "relevant emoji",
-    "actionText": "Go to [App/Website]"
-  }
-]`;
+CARD NETWORK BENEFITS TO LEVERAGE (${cardNetwork?.toUpperCase()}):
+${networkTips}
+
+${bank && bank !== "not specified" ? `BANK-SPECIFIC FOCUS:
+- Look for ${bank} loyalty programs, cashback structures, and partner merchant deals
+- Include ${bank} mobile app features that save money (price alerts, round-ups, etc.)
+- Mention any ${bank} co-branded credit card perks if applicable` : ""}
+
+DEAL TYPES TO INCLUDE (mix these):
+- ${cardNetwork?.toUpperCase() || "Card"}-specific cashback or offers program
+- Bank loyalty/rewards program for ${bank || "their bank"}
+- Local app or service available in ${location} (grocery, delivery, transport)
+- Subscription optimization (cheaper alternative or bundle)
+- Category-specific deal matching their top spend: ${topCategories?.[0] || "food"}
+- Regional promotion or loyalty program available in ${location}
+- Price comparison or coupon tool
+- Hidden benefit they likely don't know about
+
+Respond ONLY with a valid JSON object in this exact format:
+{
+  "discounts": [
+    {
+      "title": "Specific deal name (not generic)",
+      "description": "2-3 sentences: what it is, exactly how to activate it, and the precise saving. Be specific with real names.",
+      "category": "one of: cashback, subscription, grocery, dining, transport, shopping, utilities, entertainment, banking, travel, general",
+      "estimatedSavings": "$X/month or X% back or $X one-time",
+      "emoji": "single relevant emoji",
+      "actionText": "Activate on [exact platform/app name]",
+      "specificTo": "${cardNetwork?.toUpperCase() || "Card"}" or "${bank || "Bank"}" or "${location}" (whichever is most relevant)
+    }
+  ]
+}`;
 
     const completion = await openai.chat.completions.create({
       model: "gpt-5.2",
-      max_completion_tokens: 1200,
+      max_completion_tokens: 2000,
       messages: [{ role: "user", content: prompt }],
       response_format: { type: "json_object" },
     });
 
     const raw = JSON.parse(completion.choices[0].message.content || "{}");
     const discounts = Array.isArray(raw) ? raw : (raw.discounts || raw.items || []);
-    res.json({ discounts: discounts.slice(0, 6) });
+    res.json({ discounts: discounts.slice(0, 8) });
   } catch (err) {
     console.error("Discounts error:", err);
     res.status(500).json({ error: "Failed to find discounts" });
