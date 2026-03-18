@@ -7,6 +7,7 @@ import {
   budgetsTable,
   financeProfilesTable,
   monthlyPaymentsTable,
+  cardsTable,
 } from "@workspace/db";
 import { eq, desc, and } from "drizzle-orm";
 import { openai } from "@workspace/integrations-openai-ai-server";
@@ -515,6 +516,164 @@ Give a brief, practical evaluation. Respond in JSON with these exact fields:
   } catch (err) {
     console.error("Purchase eval error:", err);
     res.status(500).json({ error: "Failed to evaluate purchase" });
+  }
+});
+
+// ─── Cards ────────────────────────────────────────────────────────────────────
+
+function needsReset(resetDay: number, lastResetAt: Date): boolean {
+  const now = new Date();
+  const lastReset = new Date(lastResetAt);
+  const thisMonthReset = new Date(now.getFullYear(), now.getMonth(), resetDay);
+  if (now < thisMonthReset) return false;
+  return lastReset < thisMonthReset;
+}
+
+router.get("/cards", async (req, res) => {
+  try {
+    const userId = getUserId(req);
+    let cards = await db.select().from(cardsTable)
+      .where(eq(cardsTable.userId, userId))
+      .orderBy(cardsTable.createdAt);
+
+    const resetIds: number[] = [];
+    cards = cards.map(c => {
+      if (needsReset(c.resetDay, c.lastResetAt)) {
+        resetIds.push(c.id);
+        return { ...c, currentSpending: "0" };
+      }
+      return c;
+    });
+
+    if (resetIds.length > 0) {
+      for (const id of resetIds) {
+        await db.update(cardsTable).set({ currentSpending: "0", lastResetAt: new Date(), updatedAt: new Date() }).where(and(eq(cardsTable.id, id), eq(cardsTable.userId, userId)));
+      }
+    }
+
+    res.json(cards.map(c => ({
+      ...c,
+      currentSpending: parseFloat(c.currentSpending || "0"),
+      creditLimit: c.creditLimit ? parseFloat(c.creditLimit) : null,
+      income: c.income ? parseFloat(c.income) : null,
+    })));
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Failed to fetch cards" });
+  }
+});
+
+router.post("/cards", async (req, res) => {
+  try {
+    const userId = getUserId(req);
+    const b = req.body;
+    const [card] = await db.insert(cardsTable).values({
+      userId,
+      nickname: b.nickname,
+      bank: b.bank,
+      type: b.type || "debit",
+      last4: b.last4 || null,
+      color: b.color || "#00D4A0",
+      emoji: b.emoji || "💳",
+      creditLimit: b.creditLimit ? b.creditLimit.toString() : null,
+      currentSpending: "0",
+      income: b.income ? b.income.toString() : null,
+      resetDay: b.resetDay || 1,
+      dueDate: b.dueDate || null,
+      dueDateNotification: b.dueDateNotification ?? true,
+      lastResetAt: new Date(),
+    }).returning();
+    res.json({ ...card, currentSpending: 0, creditLimit: card.creditLimit ? parseFloat(card.creditLimit) : null, income: card.income ? parseFloat(card.income) : null });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Failed to create card" });
+  }
+});
+
+router.put("/cards/:id", async (req, res) => {
+  try {
+    const userId = getUserId(req);
+    const id = parseInt(req.params.id);
+    const b = req.body;
+    const updates: any = { updatedAt: new Date() };
+    if (b.nickname !== undefined) updates.nickname = b.nickname;
+    if (b.bank !== undefined) updates.bank = b.bank;
+    if (b.last4 !== undefined) updates.last4 = b.last4;
+    if (b.color !== undefined) updates.color = b.color;
+    if (b.emoji !== undefined) updates.emoji = b.emoji;
+    if (b.creditLimit !== undefined) updates.creditLimit = b.creditLimit ? b.creditLimit.toString() : null;
+    if (b.income !== undefined) updates.income = b.income ? b.income.toString() : null;
+    if (b.resetDay !== undefined) updates.resetDay = b.resetDay;
+    if (b.dueDate !== undefined) updates.dueDate = b.dueDate;
+    if (b.dueDateNotification !== undefined) updates.dueDateNotification = b.dueDateNotification;
+    if (b.isActive !== undefined) updates.isActive = b.isActive;
+    const [card] = await db.update(cardsTable).set(updates).where(and(eq(cardsTable.id, id), eq(cardsTable.userId, userId))).returning();
+    res.json({ ...card, currentSpending: parseFloat(card.currentSpending || "0"), creditLimit: card.creditLimit ? parseFloat(card.creditLimit) : null, income: card.income ? parseFloat(card.income) : null });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Failed to update card" });
+  }
+});
+
+router.delete("/cards/:id", async (req, res) => {
+  try {
+    const userId = getUserId(req);
+    const id = parseInt(req.params.id);
+    await db.delete(cardsTable).where(and(eq(cardsTable.id, id), eq(cardsTable.userId, userId)));
+    res.status(204).send();
+  } catch {
+    res.status(500).json({ error: "Failed to delete card" });
+  }
+});
+
+router.post("/cards/:id/reset", async (req, res) => {
+  try {
+    const userId = getUserId(req);
+    const id = parseInt(req.params.id);
+    const [card] = await db.update(cardsTable)
+      .set({ currentSpending: "0", lastResetAt: new Date(), updatedAt: new Date() })
+      .where(and(eq(cardsTable.id, id), eq(cardsTable.userId, userId)))
+      .returning();
+    res.json({ ...card, currentSpending: 0, creditLimit: card.creditLimit ? parseFloat(card.creditLimit) : null, income: card.income ? parseFloat(card.income) : null });
+  } catch {
+    res.status(500).json({ error: "Failed to reset card" });
+  }
+});
+
+router.post("/cards/:id/spending", async (req, res) => {
+  try {
+    const userId = getUserId(req);
+    const id = parseInt(req.params.id);
+    const { amount } = req.body;
+    const [existing] = await db.select().from(cardsTable).where(and(eq(cardsTable.id, id), eq(cardsTable.userId, userId)));
+    if (!existing) { res.status(404).json({ error: "Card not found" }); return; }
+    const newSpending = parseFloat(existing.currentSpending || "0") + parseFloat(amount);
+    const [card] = await db.update(cardsTable)
+      .set({ currentSpending: newSpending.toString(), updatedAt: new Date() })
+      .where(and(eq(cardsTable.id, id), eq(cardsTable.userId, userId)))
+      .returning();
+    res.json({ ...card, currentSpending: parseFloat(card.currentSpending || "0") });
+  } catch {
+    res.status(500).json({ error: "Failed to add spending" });
+  }
+});
+
+// ─── Public Share ─────────────────────────────────────────────────────────────
+router.get("/share/:userId", async (req, res) => {
+  try {
+    const { userId } = req.params;
+    const goals = await db.select().from(goalsTable).where(eq(goalsTable.userId, userId));
+    res.json({
+      goals: goals.map(g => ({
+        title: g.title,
+        emoji: g.emoji,
+        targetAmount: parseFloat(g.targetAmount),
+        currentAmount: parseFloat(g.currentAmount),
+        progress: Math.round((parseFloat(g.currentAmount) / Math.max(parseFloat(g.targetAmount), 1)) * 100),
+      })),
+    });
+  } catch {
+    res.status(500).json({ error: "Failed to fetch share data" });
   }
 });
 

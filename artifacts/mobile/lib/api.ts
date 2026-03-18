@@ -43,6 +43,14 @@ export const api = {
     update: (id: number, data: any, token?: string | null) => apiFetch(`/finance/monthly-payments/${id}`, { method: "PUT", body: JSON.stringify(data) }, token),
     delete: (id: number, token?: string | null) => apiFetch(`/finance/monthly-payments/${id}`, { method: "DELETE" }, token),
   },
+  cards: {
+    list: (token?: string | null) => apiFetch("/finance/cards", undefined, token),
+    create: (data: any, token?: string | null) => apiFetch("/finance/cards", { method: "POST", body: JSON.stringify(data) }, token),
+    update: (id: number, data: any, token?: string | null) => apiFetch(`/finance/cards/${id}`, { method: "PUT", body: JSON.stringify(data) }, token),
+    delete: (id: number, token?: string | null) => apiFetch(`/finance/cards/${id}`, { method: "DELETE" }, token),
+    reset: (id: number, token?: string | null) => apiFetch(`/finance/cards/${id}/reset`, { method: "POST" }, token),
+    addSpending: (id: number, amount: number, token?: string | null) => apiFetch(`/finance/cards/${id}/spending`, { method: "POST", body: JSON.stringify({ amount }) }, token),
+  },
   ai: {
     purchaseEvaluate: (data: any, token?: string | null) => apiFetch("/finance/ai/purchase-evaluate", { method: "POST", body: JSON.stringify(data) }, token),
     scanReceipt: (data: any, token?: string | null) => apiFetch("/finance/ai/scan-receipt", { method: "POST", body: JSON.stringify(data) }, token),

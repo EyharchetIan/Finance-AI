@@ -13,6 +13,7 @@ export const transactionsTable = pgTable("transactions", {
   note: text("note"),
   isRecurring: boolean("is_recurring").default(false),
   tags: text("tags"),
+  cardId: integer("card_id"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 
@@ -78,6 +79,7 @@ export const financeProfilesTable = pgTable("finance_profiles", {
   notificationsEnabled: boolean("notifications_enabled").default(false),
   notificationToken: text("notification_token"),
   preferredName: text("preferred_name"),
+  interests: text("interests"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
 });
@@ -98,3 +100,28 @@ export const monthlyPaymentsTable = pgTable("monthly_payments", {
 export const insertMonthlyPaymentSchema = createInsertSchema(monthlyPaymentsTable).omit({ id: true, createdAt: true, updatedAt: true });
 export type InsertMonthlyPayment = z.infer<typeof insertMonthlyPaymentSchema>;
 export type MonthlyPayment = typeof monthlyPaymentsTable.$inferSelect;
+
+export const cardsTable = pgTable("cards", {
+  id: serial("id").primaryKey(),
+  userId: text("user_id").notNull(),
+  nickname: text("nickname").notNull(),
+  bank: text("bank").notNull(),
+  type: text("type").notNull().default("debit"),
+  last4: text("last_4"),
+  color: text("color").notNull().default("#00D4A0"),
+  emoji: text("emoji").notNull().default("💳"),
+  creditLimit: numeric("credit_limit", { precision: 10, scale: 2 }),
+  currentSpending: numeric("current_spending", { precision: 10, scale: 2 }).notNull().default("0"),
+  income: numeric("income", { precision: 10, scale: 2 }),
+  resetDay: integer("reset_day").notNull().default(1),
+  dueDate: integer("due_date"),
+  dueDateNotification: boolean("due_date_notification").notNull().default(true),
+  lastResetAt: timestamp("last_reset_at").notNull().defaultNow(),
+  isActive: boolean("is_active").notNull().default(true),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+});
+
+export const insertCardSchema = createInsertSchema(cardsTable).omit({ id: true, createdAt: true, updatedAt: true });
+export type InsertCard = z.infer<typeof insertCardSchema>;
+export type Card = typeof cardsTable.$inferSelect;

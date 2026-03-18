@@ -95,6 +95,28 @@ export default function MoreScreen() {
           </View>
         </View>
 
+        {/* Card Wallet */}
+        <View style={styles.section}>
+          <Text style={styles.sectionLabel}>Card Wallet</Text>
+          <View style={styles.menuGroup}>
+            <MenuItem
+              icon="credit-card"
+              label="My Cards"
+              sublabel="Track spending per card, payment due dates"
+              color={Colors.primary}
+              onPress={() => router.push("/cards")}
+              badge="NEW"
+            />
+            <MenuItem
+              icon="plus-circle"
+              label="Add a Card"
+              sublabel="Credit or debit, with auto-reset"
+              color="#38BDF8"
+              onPress={() => router.push("/add-card")}
+            />
+          </View>
+        </View>
+
         {/* Smart Tools */}
         <View style={styles.section}>
           <Text style={styles.sectionLabel}>Smart Tools</Text>
@@ -178,6 +200,27 @@ export default function MoreScreen() {
               sublabel="Set your region for local deals"
               color={Colors.gold}
               onPress={() => router.push("/discounts")}
+            />
+          </View>
+        </View>
+
+        {/* Invite */}
+        <View style={styles.section}>
+          <View style={styles.menuGroup}>
+            <MenuItem
+              icon="share-2"
+              label="Invite Friends"
+              sublabel="Share your savings progress & invite friends"
+              color={Colors.primary}
+              onPress={async () => {
+                try {
+                  const { Share } = await import("react-native");
+                  await Share.share({
+                    message: "I'm using SmartMoney to track my finances and hit my savings goals 💰 You should try it too!",
+                    title: "SmartMoney",
+                  });
+                } catch {}
+              }}
             />
           </View>
         </View>
