@@ -212,25 +212,28 @@ router.post("/profile", async (req, res) => {
     const userId = getUserId(req);
     const body = req.body;
     const [existing] = await db.select().from(financeProfilesTable).where(eq(financeProfilesTable.userId, userId));
-    const data: any = {
-      monthlyIncome: (body.monthlyIncome || 0).toString(),
-      hourlyWage: (body.hourlyWage || 0).toString(),
-      hoursPerDay: (body.hoursPerDay || 8).toString(),
-      mode: body.mode || "solo",
-      aiStyle: body.aiStyle || "supportive",
-      currency: body.currency || "USD",
-      onboardingComplete: body.onboardingComplete ?? true,
-      updatedAt: new Date(),
-    };
+    const data: any = { updatedAt: new Date() };
+    if (body.monthlyIncome !== undefined) data.monthlyIncome = (body.monthlyIncome || 0).toString();
+    if (body.hourlyWage !== undefined) data.hourlyWage = (body.hourlyWage || 0).toString();
+    if (body.hoursPerDay !== undefined) data.hoursPerDay = (body.hoursPerDay || 8).toString();
+    if (body.mode !== undefined) data.mode = body.mode;
+    if (body.aiStyle !== undefined) data.aiStyle = body.aiStyle;
+    if (body.currency !== undefined) data.currency = body.currency;
+    if (body.onboardingComplete !== undefined) data.onboardingComplete = body.onboardingComplete;
     if (body.location !== undefined) data.location = body.location;
     if (body.bankName !== undefined) data.bankName = body.bankName;
     if (body.notificationsEnabled !== undefined) data.notificationsEnabled = body.notificationsEnabled;
     if (body.notificationToken !== undefined) data.notificationToken = body.notificationToken;
+    if (body.preferredName !== undefined) data.preferredName = body.preferredName;
     let profile;
     if (existing) {
       [profile] = await db.update(financeProfilesTable).set(data).where(eq(financeProfilesTable.userId, userId)).returning();
     } else {
-      [profile] = await db.insert(financeProfilesTable).values({ userId, ...data }).returning();
+      const defaults = {
+        monthlyIncome: "0", hourlyWage: "0", hoursPerDay: "8",
+        mode: "solo", aiStyle: "supportive", currency: "USD",
+      };
+      [profile] = await db.insert(financeProfilesTable).values({ userId, ...defaults, ...data }).returning();
     }
     res.json({
       ...profile,

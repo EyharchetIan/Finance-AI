@@ -77,6 +77,7 @@ export const financeProfilesTable = pgTable("finance_profiles", {
   bankName: text("bank_name"),
   notificationsEnabled: boolean("notifications_enabled").default(false),
   notificationToken: text("notification_token"),
+  preferredName: text("preferred_name"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
 });

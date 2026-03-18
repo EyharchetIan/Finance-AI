@@ -19,6 +19,7 @@ import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { AuthProvider, useAuth } from "@/lib/auth";
 import { FinanceProvider } from "@/context/FinanceContext";
 import { queryClient } from "@/lib/query-client";
+import { isTutorialDone } from "@/app/welcome-tutorial";
 import Colors from "@/constants/colors";
 
 SplashScreen.preventAutoHideAsync();
@@ -30,19 +31,30 @@ function AuthRedirect() {
 
   useEffect(() => {
     if (isLoading) return;
-    const inAuthGroup = segments[0] === "login";
-    if (!isAuthenticated && !inAuthGroup) {
-      router.replace("/login");
-    } else if (isAuthenticated && inAuthGroup) {
-      router.replace("/(tabs)");
+
+    const inLogin = segments[0] === "login";
+    const inTutorial = segments[0] === "welcome-tutorial";
+
+    if (!isAuthenticated) {
+      if (!inLogin) router.replace("/login");
+      return;
     }
+
+    // Check tutorial status fresh on each navigation change
+    isTutorialDone().then((done) => {
+      if (!done && !inTutorial) {
+        router.replace("/welcome-tutorial");
+      } else if (done && (inLogin || inTutorial)) {
+        router.replace("/(tabs)");
+      }
+    });
   }, [isAuthenticated, isLoading, segments]);
 
   return null;
 }
 
 function AppShell() {
-  const { isLoading, isAuthenticated } = useAuth();
+  const { isLoading } = useAuth();
 
   if (isLoading) {
     return (
@@ -57,6 +69,7 @@ function AppShell() {
       <AuthRedirect />
       <Stack screenOptions={{ headerShown: false }}>
         <Stack.Screen name="login" options={{ headerShown: false, animation: "fade" }} />
+        <Stack.Screen name="welcome-tutorial" options={{ headerShown: false, animation: "fade" }} />
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="onboarding" options={{ headerShown: false, animation: "slide_from_bottom" }} />
         <Stack.Screen name="add-transaction" options={{ headerShown: false, presentation: "modal" }} />
