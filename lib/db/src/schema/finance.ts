@@ -80,6 +80,8 @@ export const financeProfilesTable = pgTable("finance_profiles", {
   notificationToken: text("notification_token"),
   preferredName: text("preferred_name"),
   interests: text("interests"),
+  referralSource: text("referral_source"),
+  occupation: text("occupation"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
 });
