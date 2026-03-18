@@ -145,6 +145,21 @@ export default function MoreScreen() {
               onPress={() => router.push("/discounts")}
               badge="NEW"
             />
+            <MenuItem
+              icon="zap"
+              label="What if? Simulator"
+              sublabel="Test money scenarios & see the impact"
+              color="#38BDF8"
+              onPress={() => router.push("/what-if")}
+              badge="NEW"
+            />
+            <MenuItem
+              icon="award"
+              label="Achievements"
+              sublabel="Track your milestones & badges"
+              color={Colors.gold}
+              onPress={() => router.push("/achievements")}
+            />
           </View>
         </View>
 

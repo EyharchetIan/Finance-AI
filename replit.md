@@ -2,7 +2,7 @@
 
 ## Overview
 
-SmartMoney — AI-powered personal finance mobile app built as a pnpm monorepo. Features expense tracking, savings goals, AI financial coach (GPT-5.2 streaming), receipt scanner, monthly payment limits, AI discount finder, purchase evaluator, subscription detection, budget planning, full card wallet (credit/debit per-card spending profiles with auto-reset, payment due notifications), welcome tutorial with name + interests capture, and Replit authentication with forced login.
+SmartMoney — AI-powered personal finance mobile app built as a pnpm monorepo. Features expense tracking, savings goals, AI financial coach (GPT-5.2 streaming), receipt scanner, monthly payment limits, AI discount finder, purchase evaluator, subscription detection, budget planning, full card wallet (credit/debit per-card spending profiles with auto-reset, payment due notifications), welcome tutorial with name + referral + occupation + interests capture, Replit authentication with forced login, spending personality analysis, "What if?" financial simulator, daily money tips, achievements & badges system, dashboard with SVG donut/bar charts, proactive AI insight cards, and enhanced goals/empty states.
 
 ## Stack
 

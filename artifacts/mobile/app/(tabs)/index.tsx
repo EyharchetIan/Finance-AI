@@ -35,6 +35,123 @@ function formatCurrency(n: number) {
 
 function tap() { if (Platform.OS !== "web") Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); }
 
+const DAILY_TIPS = [
+  "Automate savings transfers on payday — what you don't see, you don't spend.",
+  "The 24-hour rule: wait a day before any unplanned purchase over $30.",
+  "Try a no-spend day this week. It adds up fast.",
+  "Review your subscriptions monthly. Cancel what you haven't used in 30 days.",
+  "Cook one extra meal at home this week. It saves more than you think.",
+  "Round up every purchase mentally and count the 'spare change' as savings.",
+  "Your hourly wage is your benchmark. Ask: 'Is this worth X hours of work?'",
+  "Pay yourself first — transfer to savings before spending anything else.",
+  "A $5/day habit costs $1,825 per year. Is it worth it?",
+  "Check your bank balance every morning. Awareness is half the battle.",
+  "Buy generic for basics: cleaning, grains, medication. Same quality, 40% cheaper.",
+  "Unsubscribe from retail emails. Out of sight = out of cart.",
+  "Meal-prep Sundays can cut your food spend by 30%.",
+  "Set a monthly fun-money budget. Guilt-free spending within limits, zero guilt.",
+  "Compare annual costs, not monthly. $15/month = $180/year changes the math.",
+  "Negotiate recurring bills once a year — internet, insurance, phone.",
+  "Use the 50/30/20 rule: 50% needs, 30% wants, 20% savings.",
+  "Emergency fund goal: 3–6 months of living expenses.",
+  "High-interest debt costs more than any investment earns. Pay it first.",
+  "Bring lunch to work just twice a week. That's ~$1,000 saved per year.",
+  "Track spending for 30 days straight — patterns you didn't know about will appear.",
+  "Shop with a list and never while hungry.",
+  "Credit card rewards are only valuable if you pay the full balance monthly.",
+  "Buying in bulk only saves money on things you actually use.",
+  "Set a savings goal with a deadline. Goals without deadlines are just wishes.",
+  "Your net worth is assets minus liabilities. Know both numbers.",
+  "Every $100 saved at 7% returns doubles in ~10 years.",
+  "The best financial app is the one you actually open every day.",
+  "Small, consistent actions compound over time. Start today.",
+  "Financial freedom isn't about how much you earn — it's about what you keep.",
+];
+
+function getDailyTip(): string {
+  const dayOfYear = Math.floor((Date.now() - new Date(new Date().getFullYear(), 0, 0).getTime()) / 86400000);
+  return DAILY_TIPS[dayOfYear % DAILY_TIPS.length];
+}
+
+type PersonalityType = { label: string; emoji: string; color: string; desc: string; tips: string[] };
+
+function computePersonality(transactions: any[], monthlySpending: number, budget: any): PersonalityType {
+  const totalIncome = budget?.totalIncome ?? 0;
+  const txns = transactions.filter(t => t.type !== "income");
+  const subTotal = txns.filter(t => t.category === "Subscriptions").reduce((s: number, t: any) => s + Number(t.amount), 0);
+  const foodTotal = txns.filter(t => t.category === "Food" || t.category === "Groceries").reduce((s: number, t: any) => s + Number(t.amount), 0);
+  const shoppingTotal = txns.filter(t => t.category === "Shopping").reduce((s: number, t: any) => s + Number(t.amount), 0);
+  const savingsRate = totalIncome > 0 ? (totalIncome - monthlySpending) / totalIncome : 0;
+  const smallTxns = txns.filter(t => Number(t.amount) < 20).length;
+
+  if (txns.length === 0) {
+    return { label: "New Explorer", emoji: "🧭", color: Colors.primary, desc: "You're just getting started. Every tracking habit begins with step one.", tips: ["Log your first expense today", "Set up a monthly budget", "Create your first savings goal"] };
+  }
+  if (subTotal > monthlySpending * 0.3) {
+    return { label: "Subscription Heavy", emoji: "📺", color: Colors.accent, desc: "A big chunk of your spending goes to recurring subscriptions.", tips: ["Review which subs you actually use", "Consider annual plans (20% cheaper)", "Cancel at least one unused service"] };
+  }
+  if (savingsRate >= 0.25) {
+    return { label: "Steady Saver", emoji: "🏆", color: Colors.gold, desc: "You're consistently spending well below your income. Keep it up!", tips: ["Invest your surplus in index funds", "Increase your goal targets", "Explore high-yield savings accounts"] };
+  }
+  if (shoppingTotal > monthlySpending * 0.35) {
+    return { label: "Impulse Spender", emoji: "🛍️", color: "#E879F9", desc: "Shopping is your biggest category. Small purchases add up fast.", tips: ["Try the 24-hour rule before buying", "Unsubscribe from retail emails", "Set a shopping budget limit"] };
+  }
+  if (foodTotal > monthlySpending * 0.4) {
+    return { label: "Food Lover", emoji: "🍕", color: "#FF6B6B", desc: "You love eating out — that's great, but it's your top spend category.", tips: ["Meal prep 2 days a week", "Try cooking one restaurant dish at home", "Set a monthly dining budget"] };
+  }
+  if (smallTxns > txns.length * 0.7) {
+    return { label: "Micro Spender", emoji: "☕", color: "#38BDF8", desc: "Lots of small purchases are draining your budget without you noticing.", tips: ["Track all purchases for 7 days", "Apply the latte factor: cut one daily habit", "Batch errands to reduce impulse stops"] };
+  }
+  if (savingsRate < 0 || monthlySpending > totalIncome) {
+    return { label: "Overspender", emoji: "🔴", color: Colors.red, desc: "You're spending more than you earn this month. Let's fix that.", tips: ["Identify your top 3 expenses to cut", "Set a strict daily spending cap", "Review and cancel non-essential subs"] };
+  }
+  return { label: "Budget Explorer", emoji: "📊", color: Colors.primary, desc: "Your spending is balanced. Optimize further with smarter habits.", tips: ["Try saving 1% more each month", "Open a dedicated savings account", "Automate transfers on payday"] };
+}
+
+function PersonalityCard({ p, onWhatIf }: { p: PersonalityType; onWhatIf: () => void }) {
+  return (
+    <View style={[styles.personalityCard, { borderColor: `${p.color}40` }]}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 12, marginBottom: 10 }}>
+        <View style={[styles.personalityBadge, { backgroundColor: `${p.color}20` }]}>
+          <Text style={{ fontSize: 28 }}>{p.emoji}</Text>
+        </View>
+        <View style={{ flex: 1 }}>
+          <Text style={styles.personalityLabel}>Your Spending Personality</Text>
+          <Text style={[styles.personalityTitle, { color: p.color }]}>{p.label}</Text>
+        </View>
+        <TouchableOpacity onPress={() => { tap(); onWhatIf(); }} style={[styles.whatIfBtn, { borderColor: `${p.color}40` }]}>
+          <Feather name="zap" size={12} color={p.color} />
+          <Text style={[styles.whatIfText, { color: p.color }]}>What if?</Text>
+        </TouchableOpacity>
+      </View>
+      <Text style={styles.personalityDesc}>{p.desc}</Text>
+      <View style={styles.personalityTips}>
+        {p.tips.map((tip, i) => (
+          <View key={i} style={styles.personalityTip}>
+            <View style={[styles.tipDot, { backgroundColor: p.color }]} />
+            <Text style={styles.tipText}>{tip}</Text>
+          </View>
+        ))}
+      </View>
+    </View>
+  );
+}
+
+function DailyTipCard({ tip }: { tip: string }) {
+  return (
+    <View style={styles.tipCard}>
+      <View style={styles.tipCardLeft}>
+        <Text style={styles.tipCardEmoji}>💡</Text>
+        <View>
+          <Text style={styles.tipCardLabel}>Daily Money Tip</Text>
+          <Text style={styles.tipCardDate}>{new Date().toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric" })}</Text>
+        </View>
+      </View>
+      <Text style={styles.tipCardText}>{tip}</Text>
+    </View>
+  );
+}
+
 function HealthRing({ score }: { score: number }) {
   const color = score >= 70 ? Colors.primary : score >= 40 ? Colors.gold : Colors.red;
   const label = score >= 70 ? "Great" : score >= 40 ? "Fair" : "Needs work";
@@ -193,6 +310,8 @@ export default function HomeScreen() {
   );
   const donutTotal = useMemo(() => donutData.reduce((s: number, d: any) => s + d.value, 0), [donutData]);
   const insights = useMemo(() => computeInsights(transactions, goals, budget, monthlySpending), [transactions, goals, budget, monthlySpending]);
+  const personality = useMemo(() => computePersonality(transactions, monthlySpending, budget), [transactions, monthlySpending, budget]);
+  const dailyTip = useMemo(() => getDailyTip(), []);
 
   async function onRefresh() {
     setRefreshing(true);
@@ -287,6 +406,16 @@ export default function HomeScreen() {
               <Text style={styles.quickActionLabel}>{a.label}</Text>
             </TouchableOpacity>
           ))}
+        </View>
+
+        {/* Spending Personality */}
+        <View style={styles.sectionPad}>
+          <PersonalityCard p={personality} onWhatIf={() => router.push("/what-if")} />
+        </View>
+
+        {/* Daily Money Tip */}
+        <View style={styles.sectionPad}>
+          <DailyTipCard tip={dailyTip} />
         </View>
 
         {/* AI Insights */}
@@ -510,4 +639,25 @@ const styles = StyleSheet.create({
   txnMerchant: { fontFamily: "Inter_600SemiBold", fontSize: 14, color: Colors.text },
   txnCategory: { fontFamily: "Inter_400Regular", fontSize: 12, color: Colors.textSecondary, marginTop: 1 },
   txnAmount: { fontFamily: "Inter_700Bold", fontSize: 14 },
+
+  sectionPad: { paddingHorizontal: 20, marginBottom: 16 },
+
+  personalityCard: { backgroundColor: Colors.card, borderRadius: 18, padding: 16, borderWidth: 1.5 },
+  personalityBadge: { width: 52, height: 52, borderRadius: 16, alignItems: "center", justifyContent: "center" },
+  personalityLabel: { fontFamily: "Inter_400Regular", fontSize: 11, color: Colors.textMuted, marginBottom: 2 },
+  personalityTitle: { fontFamily: "Inter_700Bold", fontSize: 18 },
+  whatIfBtn: { flexDirection: "row", alignItems: "center", gap: 5, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 20, borderWidth: 1 },
+  whatIfText: { fontFamily: "Inter_600SemiBold", fontSize: 12 },
+  personalityDesc: { fontFamily: "Inter_400Regular", fontSize: 13, color: Colors.textSecondary, lineHeight: 20, marginBottom: 12 },
+  personalityTips: { gap: 7 },
+  personalityTip: { flexDirection: "row", alignItems: "flex-start", gap: 10 },
+  tipDot: { width: 6, height: 6, borderRadius: 3, marginTop: 7, flexShrink: 0 },
+  tipText: { fontFamily: "Inter_400Regular", fontSize: 13, color: Colors.textSecondary, flex: 1, lineHeight: 20 },
+
+  tipCard: { backgroundColor: `${Colors.gold}12`, borderRadius: 16, padding: 14, borderWidth: 1, borderColor: `${Colors.gold}30`, gap: 10 },
+  tipCardLeft: { flexDirection: "row", alignItems: "center", gap: 10 },
+  tipCardEmoji: { fontSize: 22 },
+  tipCardLabel: { fontFamily: "Inter_700Bold", fontSize: 13, color: Colors.gold },
+  tipCardDate: { fontFamily: "Inter_400Regular", fontSize: 11, color: Colors.textMuted },
+  tipCardText: { fontFamily: "Inter_400Regular", fontSize: 13, color: Colors.text, lineHeight: 21 },
 });

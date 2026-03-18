@@ -82,6 +82,8 @@ function AppShell() {
         <Stack.Screen name="discounts" options={{ headerShown: false, presentation: "modal" }} />
         <Stack.Screen name="cards" options={{ headerShown: false, animation: "slide_from_right" }} />
         <Stack.Screen name="add-card" options={{ headerShown: false, presentation: "modal" }} />
+        <Stack.Screen name="what-if" options={{ headerShown: false, animation: "slide_from_right" }} />
+        <Stack.Screen name="achievements" options={{ headerShown: false, animation: "slide_from_right" }} />
       </Stack>
     </FinanceProvider>
   );
