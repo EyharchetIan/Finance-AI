@@ -9,7 +9,7 @@ import {
   monthlyPaymentsTable,
   cardsTable,
 } from "@workspace/db";
-import { eq, desc, and } from "drizzle-orm";
+import { eq, desc, and, gte } from "drizzle-orm";
 import { openai } from "@workspace/integrations-openai-ai-server";
 
 const router: IRouter = Router();
@@ -61,6 +61,47 @@ router.delete("/transactions/:id", async (req, res) => {
     res.status(204).end();
   } catch {
     res.status(500).json({ error: "Failed to delete transaction" });
+  }
+});
+
+// ─── Reset Spending ──────────────────────────────────────────────────────────
+router.delete("/reset/month", async (req, res) => {
+  try {
+    const userId = getUserId(req);
+    const now = new Date();
+    const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+    await db.delete(transactionsTable).where(
+      and(eq(transactionsTable.userId, userId), gte(transactionsTable.date, startOfMonth))
+    );
+    res.status(204).end();
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Failed to reset month expenses" });
+  }
+});
+
+router.delete("/reset/all", async (req, res) => {
+  try {
+    const userId = getUserId(req);
+    await db.delete(transactionsTable).where(eq(transactionsTable.userId, userId));
+    res.status(204).end();
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Failed to reset all expenses" });
+  }
+});
+
+router.delete("/reset/card/:cardId", async (req, res) => {
+  try {
+    const userId = getUserId(req);
+    const cardId = parseInt(req.params.cardId);
+    await db.delete(transactionsTable).where(
+      and(eq(transactionsTable.userId, userId), eq(transactionsTable.cardId, cardId))
+    );
+    res.status(204).end();
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Failed to reset card expenses" });
   }
 });
 

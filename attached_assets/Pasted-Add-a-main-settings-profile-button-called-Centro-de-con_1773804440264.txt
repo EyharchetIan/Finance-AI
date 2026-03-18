@@ -1,0 +1,150 @@
+Add a main settings/profile button called “Centro de control” in the app.
+
+Important:
+Do not make it feel like a boring technical settings page. It should feel like a smart, useful control hub where the user can quickly manage their money, cards, language, alerts, shared finances, and app preferences.
+
+Think like a real customer:
+Users want fast control, simple actions, and clarity. They do not want hidden menus or confusing finance tools. The button should feel premium, practical, and easy to understand.
+
+Main idea:
+Place a profile/avatar button in the top right corner of the app. When tapped, it should open the “Centro de control” menu.
+
+This menu should include the most useful customer actions:
+
+1. My account
+- view profile
+- edit name
+- edit income
+- edit working hours
+- edit financial preferences
+
+2. Language switcher
+Add a clear button to change the app language.
+Supported languages:
+- Spanish
+- English
+Make it easy to switch languages at any time from the control menu.
+
+3. Cards and accounts
+This is very important.
+Add a section where the user can:
+- view all cards
+- switch between cards
+- filter expenses by specific card
+- view combined expenses from all cards
+- add another card manually
+- name cards, for example:
+  - BBVA debit
+  - Nu credit
+  - Santander credit
+  - Cash
+- assign expenses to a specific card
+- see spending totals by card
+- compare cards
+- choose whether a receipt or expense belongs to one card or another
+
+In the main menu, the user should be able to tap and quickly choose:
+- All cards
+- Card 1
+- Card 2
+- Card 3
+- Cash
+This should help the user see expenses separately or together.
+
+4. Add expense manually
+Add a quick action in the main menu to:
+- add a new expense
+- choose card/account
+- choose category
+- add amount
+- add date
+- add note
+
+5. Reset spending data
+Add a clear and safe button that lets the user restart or reset spending data.
+This should include options like:
+- reset current month expenses
+- reset one card only
+- clear all expenses
+- archive old expenses instead of deleting permanently
+Important:
+Use a confirmation modal before resetting.
+Example:
+“Are you sure you want to reset this month’s spending? This action cannot be undone unless archived.”
+Make this feature safe but easy to access for users who want a fresh start.
+
+6. Goals and savings
+In the control menu, allow users to:
+- view active goals
+- edit goals
+- create new goals
+- reset a goal
+- manage goal buckets such as:
+  - emergency fund
+  - subscriptions
+  - travel
+  - shopping
+  - school
+  - family
+
+7. Notifications and alerts
+Allow users to control:
+- budget alerts
+- subscription alerts
+- impulse purchase alerts
+- family/shared reminders
+- weekly summary alerts
+
+8. Shared/family finance
+If family mode is enabled, the control menu should let users:
+- switch between personal view and family/shared view
+- invite members
+- manage shared cards/accounts
+- manage permissions
+
+9. Security and privacy
+- logout
+- change password
+- privacy settings
+- data management
+
+Customer-first UX requirements:
+- The “Centro de control” should be easy to open from any screen
+- It should feel premium and modern
+- Use simple labels, not technical wording
+- Prioritize quick actions that real people need
+- Make card switching very easy
+- Make language switching visible and simple
+- Make reset actions safe with confirmation
+
+Best UX structure:
+Top right corner:
+- avatar/profile icon
+
+Menu title:
+- Centro de control
+
+Menu sections:
+- My account
+- Language
+- Cards and accounts
+- Add expense
+- Goals
+- Alerts
+- Family/shared mode
+- Reset spending
+- Security
+
+Very important:
+The app should let users manage multiple cards and easily switch between them from the main experience.
+Users should be able to:
+- see expenses from one card
+- see expenses from another card
+- combine all cards
+- manually assign expenses to a card
+- upload receipts and choose the card
+- review spending per card
+
+Also add a visible language selector and a reset spending option in the control menu.
+
+Design this menu so it feels like a premium financial control hub, not a basic settings page.

@@ -10,6 +10,7 @@ import { router } from "expo-router";
 import * as Haptics from "expo-haptics";
 import { useFinance } from "@/context/FinanceContext";
 import { useAuth } from "@/lib/auth";
+import { useLanguage } from "@/context/LanguageContext";
 import { SpendingDonut, SpendingDonutLegend } from "@/components/SpendingDonut";
 import { WeeklyBar, buildWeeklyData } from "@/components/WeeklyBar";
 import Colors from "@/constants/colors";
@@ -291,13 +292,13 @@ function computeInsights(transactions: any[], goals: any[], budget: any, monthly
 export default function HomeScreen() {
   const insets = useSafeAreaInsets();
   const tabBarHeight = useBottomTabBarHeight();
-  const { transactions, goals, budget, isLoading, refetchAll, healthScore, monthlySpending, topCategories } = useFinance();
+  const { transactions, filteredTransactions, goals, budget, isLoading, refetchAll, healthScore, monthlySpending, topCategories, activeCardId } = useFinance();
   const { user } = useAuth();
   const [refreshing, setRefreshing] = React.useState(false);
 
   const totalIncome = budget?.totalIncome ?? 0;
   const balance = totalIncome - monthlySpending;
-  const recentTransactions = transactions.slice(0, 5);
+  const recentTransactions = filteredTransactions.slice(0, 5);
 
   const weeklyData = useMemo(() => buildWeeklyData(transactions), [transactions]);
   const donutData = useMemo(() =>
@@ -319,8 +320,9 @@ export default function HomeScreen() {
     setTimeout(() => setRefreshing(false), 1000);
   }
 
+  const { lang } = useLanguage();
   const hour = new Date().getHours();
-  const greeting = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
+  const greeting = hour < 12 ? (lang === "es" ? "Buenos días" : "Good morning") : hour < 17 ? (lang === "es" ? "Buenas tardes" : "Good afternoon") : (lang === "es" ? "Buenas noches" : "Good evening");
   const name = user?.firstName ?? "Saver";
   const budgetPct = totalIncome > 0 ? Math.min(1, monthlySpending / totalIncome) : 0;
   const budgetColor = budgetPct >= 0.9 ? Colors.red : budgetPct >= 0.7 ? Colors.gold : Colors.primary;
@@ -338,15 +340,31 @@ export default function HomeScreen() {
             <Text style={styles.greeting}>{greeting},</Text>
             <Text style={styles.name}>{name} 👋</Text>
           </View>
-          <View style={{ flexDirection: "row", gap: 10 }}>
+          <View style={{ flexDirection: "row", gap: 10, alignItems: "center" }}>
             <TouchableOpacity style={styles.aiBtn} onPress={() => { tap(); router.push("/(tabs)/ai"); }}>
               <Ionicons name="sparkles" size={16} color={Colors.primary} />
             </TouchableOpacity>
             <TouchableOpacity style={styles.addBtn} onPress={() => { tap(); router.push("/add-transaction"); }}>
               <Feather name="plus" size={22} color={Colors.background} />
             </TouchableOpacity>
+            <TouchableOpacity style={styles.avatarBtn} onPress={() => { tap(); router.push("/control-hub"); }}>
+              <Text style={styles.avatarBtnText}>{(user?.firstName ?? user?.email ?? "U")[0]?.toUpperCase()}</Text>
+            </TouchableOpacity>
           </View>
         </View>
+
+        {/* Card Filter Banner */}
+        {activeCardId && (
+          <TouchableOpacity style={styles.cardFilterBanner} onPress={() => { tap(); router.push("/control-hub"); }}>
+            <Feather name="credit-card" size={14} color={Colors.primary} />
+            <Text style={styles.cardFilterText}>
+              {lang === "es" ? "Filtrando por tarjeta" : "Filtering by card"} — {lang === "es" ? "Toca para cambiar" : "tap to change"}
+            </Text>
+            <View style={styles.cardFilterClear}>
+              <Text style={styles.cardFilterClearText}>✕</Text>
+            </View>
+          </TouchableOpacity>
+        )}
 
         {/* Balance Card */}
         <View style={styles.balanceCard}>
@@ -568,6 +586,12 @@ const styles = StyleSheet.create({
   name: { fontFamily: "Inter_700Bold", fontSize: 22, color: Colors.text, marginTop: 2 },
   aiBtn: { width: 40, height: 40, borderRadius: 20, backgroundColor: `${Colors.primary}18`, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: `${Colors.primary}30` },
   addBtn: { width: 40, height: 40, borderRadius: 20, backgroundColor: Colors.primary, alignItems: "center", justifyContent: "center" },
+  avatarBtn: { width: 40, height: 40, borderRadius: 20, backgroundColor: `${Colors.primary}25`, alignItems: "center", justifyContent: "center", borderWidth: 1.5, borderColor: Colors.primary },
+  avatarBtnText: { fontFamily: "Inter_700Bold", fontSize: 16, color: Colors.primary },
+  cardFilterBanner: { flexDirection: "row", alignItems: "center", gap: 8, marginHorizontal: 20, marginBottom: 10, backgroundColor: `${Colors.primary}15`, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 10, borderWidth: 1, borderColor: `${Colors.primary}30` },
+  cardFilterText: { flex: 1, fontFamily: "Inter_500Medium", fontSize: 13, color: Colors.primary },
+  cardFilterClear: { width: 22, height: 22, borderRadius: 11, backgroundColor: `${Colors.primary}25`, alignItems: "center", justifyContent: "center" },
+  cardFilterClearText: { fontSize: 12, color: Colors.primary, fontFamily: "Inter_700Bold" },
 
   balanceCard: { marginHorizontal: 20, backgroundColor: Colors.card, borderRadius: 20, padding: 20, borderWidth: 1, borderColor: Colors.border, marginBottom: 16 },
   balanceLabel: { fontFamily: "Inter_400Regular", fontSize: 13, color: Colors.textSecondary, marginBottom: 4 },

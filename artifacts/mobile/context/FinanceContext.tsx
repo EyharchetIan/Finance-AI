@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect, ReactNode } from "react";
+import React, { createContext, useContext, useState, ReactNode } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
@@ -14,6 +14,7 @@ interface Transaction {
   note?: string | null;
   isRecurring?: boolean;
   tags?: string | null;
+  cardId?: number | null;
 }
 
 interface Goal {
@@ -52,6 +53,9 @@ interface FinanceContextValue {
   totalNetWorth: number;
   monthlySpending: number;
   topCategories: Array<{ category: string; amount: number; percent: number }>;
+  activeCardId: number | null;
+  setActiveCardId: (id: number | null) => void;
+  filteredTransactions: Transaction[];
 }
 
 const FinanceContext = createContext<FinanceContextValue>({} as FinanceContextValue);
@@ -59,6 +63,7 @@ const FinanceContext = createContext<FinanceContextValue>({} as FinanceContextVa
 export function FinanceProvider({ children }: { children: ReactNode }) {
   const { token } = useAuth();
   const qc = useQueryClient();
+  const [activeCardId, setActiveCardId] = useState<number | null>(null);
 
   const { data: transactions = [], isLoading: txnLoading, refetch: refetchTxns } = useQuery({
     queryKey: ["transactions", token],
@@ -107,16 +112,22 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
     onSuccess: () => qc.invalidateQueries({ queryKey: ["goals"] }),
   });
 
-  const monthlySpending = (transactions as Transaction[])
+  const allTxns = transactions as Transaction[];
+
+  const filteredTransactions = activeCardId
+    ? allTxns.filter(t => t.cardId === activeCardId)
+    : allTxns;
+
+  const monthlySpending = filteredTransactions
     .filter(t => t.type === "expense")
     .reduce((a, t) => a + t.amount, 0);
 
-  const totalNetWorth = (transactions as Transaction[])
+  const totalNetWorth = allTxns
     .filter(t => t.type === "income")
     .reduce((a, t) => a + t.amount, 0) - monthlySpending;
 
   const categoryMap: Record<string, number> = {};
-  (transactions as Transaction[]).filter(t => t.type === "expense").forEach(t => {
+  filteredTransactions.filter(t => t.type === "expense").forEach(t => {
     categoryMap[t.category] = (categoryMap[t.category] || 0) + t.amount;
   });
   const topCategories = Object.entries(categoryMap)
@@ -129,7 +140,7 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
     }));
 
   const totalGoalProgress = goals.length > 0
-    ? goals.reduce((a: number, g: Goal) => a + (g.currentAmount / Math.max(g.targetAmount, 1)), 0) / goals.length
+    ? (goals as Goal[]).reduce((a, g) => a + (g.currentAmount / Math.max(g.targetAmount, 1)), 0) / goals.length
     : 0;
 
   const healthScore = Math.min(100, Math.round(
@@ -144,7 +155,7 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
 
   return (
     <FinanceContext.Provider value={{
-      transactions: transactions as Transaction[],
+      transactions: allTxns,
       goals: goals as Goal[],
       budget: budget ?? null,
       isLoading: txnLoading || goalsLoading,
@@ -158,6 +169,9 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
       totalNetWorth,
       monthlySpending,
       topCategories,
+      activeCardId,
+      setActiveCardId,
+      filteredTransactions,
     }}>
       {children}
     </FinanceContext.Provider>

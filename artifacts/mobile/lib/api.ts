@@ -56,6 +56,11 @@ export const api = {
     scanReceipt: (data: any, token?: string | null) => apiFetch("/finance/ai/scan-receipt", { method: "POST", body: JSON.stringify(data) }, token),
     findDiscounts: (data: any, token?: string | null) => apiFetch("/finance/ai/discounts", { method: "POST", body: JSON.stringify(data) }, token),
   },
+  reset: {
+    monthExpenses: (token?: string | null) => apiFetch("/finance/reset/month", { method: "DELETE" }, token),
+    allExpenses: (token?: string | null) => apiFetch("/finance/reset/all", { method: "DELETE" }, token),
+    cardExpenses: (cardId: number, token?: string | null) => apiFetch(`/finance/reset/card/${cardId}`, { method: "DELETE" }, token),
+  },
 };
 
 export interface AttachedImage {

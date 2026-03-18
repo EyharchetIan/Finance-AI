@@ -18,6 +18,7 @@ import { View, ActivityIndicator } from "react-native";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { AuthProvider, useAuth } from "@/lib/auth";
 import { FinanceProvider } from "@/context/FinanceContext";
+import { LanguageProvider } from "@/context/LanguageContext";
 import { queryClient } from "@/lib/query-client";
 import { isTutorialDone } from "@/app/welcome-tutorial";
 import Colors from "@/constants/colors";
@@ -84,6 +85,7 @@ function AppShell() {
         <Stack.Screen name="add-card" options={{ headerShown: false, presentation: "modal" }} />
         <Stack.Screen name="what-if" options={{ headerShown: false, animation: "slide_from_right" }} />
         <Stack.Screen name="achievements" options={{ headerShown: false, animation: "slide_from_right" }} />
+        <Stack.Screen name="control-hub" options={{ headerShown: false, animation: "slide_from_right" }} />
       </Stack>
     </FinanceProvider>
   );
@@ -110,9 +112,11 @@ export default function RootLayout() {
           <GestureHandlerRootView style={{ flex: 1 }}>
             <KeyboardProvider>
               <StatusBar style="light" />
-              <AuthProvider>
-                <AppShell />
-              </AuthProvider>
+              <LanguageProvider>
+                <AuthProvider>
+                  <AppShell />
+                </AuthProvider>
+              </LanguageProvider>
             </KeyboardProvider>
           </GestureHandlerRootView>
         </QueryClientProvider>
