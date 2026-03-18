@@ -43,7 +43,8 @@ export default function MoreScreen() {
   const { user, isAuthenticated, login, logout } = useAuth();
   const { transactions, budget, healthScore } = useFinance();
 
-  const monthlySpend = transactions.filter(t => t.type === "expense").reduce((a, t) => a + t.amount, 0);
+  const currentMonthStart = new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString();
+  const monthlySpend = transactions.filter(t => t.type === "expense" && t.date >= currentMonthStart).reduce((a, t) => a + t.amount, 0);
 
   const initial = (user?.firstName ?? user?.email ?? "U")[0].toUpperCase();
 

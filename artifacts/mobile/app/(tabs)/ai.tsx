@@ -142,7 +142,7 @@ export default function AIScreen() {
       insights.push({ emoji: "📊", color: Colors.gold, text: `Top spend: ${top.category}`, action: `Analyse ${top.category}`, prompt: `My top spending category is ${top.category} at $${top.amount.toFixed(0)} this month. Is that too much and how can I reduce it?` });
     }
     // Subscriptions
-    const subTotal = transactions.filter(t => t.category === "Subscriptions" && new Date(t.date || t.createdAt).getMonth() === thisMonth).reduce((s: number, t: any) => s + Number(t.amount), 0);
+    const subTotal = transactions.filter(t => t.category === "Subscriptions" && new Date(t.date).getMonth() === thisMonth).reduce((s: number, t: any) => s + Number(t.amount), 0);
     if (subTotal > 20) {
       insights.push({ emoji: "💳", color: "#38BDF8", text: `$${subTotal.toFixed(0)}/mo subscriptions`, action: "Should I cancel any?", prompt: `I'm spending $${subTotal.toFixed(0)} per month on subscriptions. Which ones should I consider canceling to save money?` });
     }

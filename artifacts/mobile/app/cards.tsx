@@ -177,7 +177,7 @@ export default function CardsScreen() {
             />
 
             <View style={styles.dotsRow}>
-              {cards.map((_, i) => (
+              {cards.map((_: any, i: number) => (
                 <View key={i} style={[styles.dot, i === selectedIdx && { backgroundColor: selected?.color || Colors.primary, width: 16 }]} />
               ))}
             </View>

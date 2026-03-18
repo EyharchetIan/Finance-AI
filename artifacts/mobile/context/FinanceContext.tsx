@@ -118,16 +118,21 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
     ? allTxns.filter(t => t.cardId === activeCardId)
     : allTxns;
 
-  const monthlySpending = filteredTransactions
+  const now = new Date();
+  const currentMonthStart = new Date(now.getFullYear(), now.getMonth(), 1).toISOString();
+
+  const currentMonthTxns = filteredTransactions.filter(t => t.date >= currentMonthStart);
+
+  const monthlySpending = currentMonthTxns
     .filter(t => t.type === "expense")
     .reduce((a, t) => a + t.amount, 0);
 
   const totalNetWorth = allTxns
     .filter(t => t.type === "income")
-    .reduce((a, t) => a + t.amount, 0) - monthlySpending;
+    .reduce((a, t) => a + t.amount, 0) - allTxns.filter(t => t.type === "expense").reduce((a, t) => a + t.amount, 0);
 
   const categoryMap: Record<string, number> = {};
-  filteredTransactions.filter(t => t.type === "expense").forEach(t => {
+  currentMonthTxns.filter(t => t.type === "expense").forEach(t => {
     categoryMap[t.category] = (categoryMap[t.category] || 0) + t.amount;
   });
   const topCategories = Object.entries(categoryMap)

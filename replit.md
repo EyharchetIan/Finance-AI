@@ -87,7 +87,15 @@ Unauthenticated users are always redirected to `/login`. The `AuthRedirect` comp
 - `POST /api/finance/ai/chat` — SSE streaming AI chat (supports text + images/vision)
 - `POST /api/finance/ai/purchase-evaluate` — Purchase evaluation
 - `POST /api/finance/ai/scan-receipt` — Receipt scanner (image → JSON with merchant/amount/category/items)
-- `POST /api/finance/ai/discounts` — AI discount finder (location + spending → 6 personalized deals)
+- `POST /api/finance/ai/discounts` — AI discount finder (location + spending → 8 hyper-targeted deals)
+
+## Data Accuracy Notes
+
+- **Monthly spending** is always filtered to the **current calendar month** in both FinanceContext and the budget API route
+- **Budget route** computes income from `budget.monthlyIncome` (if set by user) otherwise falls back to income transactions this month
+- **Transaction delete** validates `userId` ownership before deleting (security fix)
+- **Category budgets** stored as JSON in `budgets.categoryBudgetsJson` and merged into budget response
+- **Net worth** (in FinanceContext) uses all-time transactions (intentional — not month-filtered)
 
 ## Database Schema (`lib/db`)
 

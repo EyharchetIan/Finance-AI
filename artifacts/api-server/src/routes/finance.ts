@@ -56,8 +56,9 @@ router.post("/transactions", async (req, res) => {
 
 router.delete("/transactions/:id", async (req, res) => {
   try {
+    const userId = getUserId(req);
     const id = parseInt(req.params.id);
-    await db.delete(transactionsTable).where(eq(transactionsTable.id, id));
+    await db.delete(transactionsTable).where(and(eq(transactionsTable.id, id), eq(transactionsTable.userId, userId)));
     res.status(204).end();
   } catch {
     res.status(500).json({ error: "Failed to delete transaction" });
@@ -193,21 +194,35 @@ router.get("/budget", async (req, res) => {
   try {
     const userId = getUserId(req);
     const [budget] = await db.select().from(budgetsTable).where(eq(budgetsTable.userId, userId));
-    const txns = await db.select().from(transactionsTable).where(eq(transactionsTable.userId, userId));
-    const totalIncome = txns.filter(t => t.type === "income").reduce((a, t) => a + parseFloat(t.amount), 0);
-    const totalSpending = txns.filter(t => t.type === "expense").reduce((a, t) => a + parseFloat(t.amount), 0);
+    const now = new Date();
+    const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+    const allTxns = await db.select().from(transactionsTable)
+      .where(and(eq(transactionsTable.userId, userId), gte(transactionsTable.date, startOfMonth)));
+    const monthlyIncomeBudget = budget ? parseFloat(budget.monthlyIncome) : 0;
+    const incomeFromTxns = allTxns.filter(t => t.type === "income").reduce((a, t) => a + parseFloat(t.amount), 0);
+    const totalIncome = monthlyIncomeBudget > 0 ? monthlyIncomeBudget : incomeFromTxns;
+    const totalSpending = allTxns.filter(t => t.type === "expense").reduce((a, t) => a + parseFloat(t.amount), 0);
     const categorySpending: Record<string, number> = {};
-    txns.filter(t => t.type === "expense").forEach(t => {
+    allTxns.filter(t => t.type === "expense").forEach(t => {
       categorySpending[t.category] = (categorySpending[t.category] || 0) + parseFloat(t.amount);
     });
+    const categoryBudgets: { category: string; limit: number }[] = budget?.categoryBudgetsJson
+      ? JSON.parse(budget.categoryBudgetsJson)
+      : [];
+    const categoryBreakdown = Object.entries(categorySpending).map(([category, spent]) => ({
+      category,
+      spent,
+      budgeted: categoryBudgets.find(cb => cb.category === category)?.limit ?? 0,
+    }));
     res.json({
       totalIncome,
       totalSpending,
       remaining: totalIncome - totalSpending,
-      categoryBreakdown: Object.entries(categorySpending).map(([category, spent]) => ({ category, budgeted: 0, spent })),
-      monthlyIncomeBudget: budget ? parseFloat(budget.monthlyIncome) : 0,
+      categoryBreakdown,
+      monthlyIncomeBudget,
     });
-  } catch {
+  } catch (err) {
+    console.error(err);
     res.status(500).json({ error: "Failed to fetch budget" });
   }
 });
