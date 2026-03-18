@@ -96,7 +96,7 @@ export default function AIScreen() {
   const insets = useSafeAreaInsets();
   const tabBarHeight = useBottomTabBarHeight();
   const { token } = useAuth();
-  const { transactions, goals } = useFinance();
+  const { transactions, goals, budget, monthlySpending, topCategories } = useFinance();
 
   const [messages, setMessages] = useState<Message[]>([
     {
@@ -119,8 +119,45 @@ export default function AIScreen() {
     const goalsList = goals.map((g: any) =>
       `${g.emoji}${g.title} (${Math.round((g.currentAmount / Math.max(g.targetAmount, 1)) * 100)}% done)`
     ).join(", ");
-    return `${transactions.length} transactions. Spending: $${spend.toFixed(0)}, Income: $${income.toFixed(0)}, Net: $${(income - spend).toFixed(0)}. Goals: ${goalsList || "none"}.`;
-  }, [transactions, goals]);
+    const cats = topCategories.slice(0, 3).map((c: any) => `${c.category}: $${c.amount.toFixed(0)}`).join(", ");
+    return `${transactions.length} transactions. Spending: $${spend.toFixed(0)}, Income: $${income.toFixed(0)}, Net: $${(income - spend).toFixed(0)}. Top categories: ${cats || "none"}. Goals: ${goalsList || "none"}.`;
+  }, [transactions, goals, topCategories]);
+
+  const proactiveInsights = React.useMemo(() => {
+    const insights: { emoji: string; text: string; action: string; prompt: string; color: string }[] = [];
+    const now = new Date();
+    const thisMonth = now.getMonth();
+    const totalBudget = budget?.totalIncome ?? 0;
+
+    // Spending vs budget
+    if (totalBudget > 0) {
+      const pct = Math.round((monthlySpending / totalBudget) * 100);
+      if (pct >= 80) {
+        insights.push({ emoji: "⚠️", color: Colors.red, text: `Used ${pct}% of budget`, action: "How do I cut spending?", prompt: `I've used ${pct}% of my monthly budget. What are the best ways to cut spending for the rest of the month?` });
+      }
+    }
+    // Top category spike
+    if (topCategories.length > 0) {
+      const top = topCategories[0] as any;
+      insights.push({ emoji: "📊", color: Colors.gold, text: `Top spend: ${top.category}`, action: `Analyse ${top.category}`, prompt: `My top spending category is ${top.category} at $${top.amount.toFixed(0)} this month. Is that too much and how can I reduce it?` });
+    }
+    // Subscriptions
+    const subTotal = transactions.filter(t => t.category === "Subscriptions" && new Date(t.date || t.createdAt).getMonth() === thisMonth).reduce((s: number, t: any) => s + Number(t.amount), 0);
+    if (subTotal > 20) {
+      insights.push({ emoji: "💳", color: "#38BDF8", text: `$${subTotal.toFixed(0)}/mo subscriptions`, action: "Should I cancel any?", prompt: `I'm spending $${subTotal.toFixed(0)} per month on subscriptions. Which ones should I consider canceling to save money?` });
+    }
+    // Goals
+    const nearGoal = goals.find((g: any) => g.currentAmount / Math.max(g.targetAmount, 1) >= 0.75 && g.currentAmount < g.targetAmount);
+    if (nearGoal) {
+      const pct = Math.round((nearGoal.currentAmount / nearGoal.targetAmount) * 100);
+      insights.push({ emoji: "🎯", color: Colors.primary, text: `${pct}% to "${nearGoal.title}"`, action: "Help me reach it faster", prompt: `I'm ${pct}% of the way to my "${nearGoal.title}" goal ($${nearGoal.currentAmount} of $${nearGoal.targetAmount}). How can I reach it faster?` });
+    }
+    // Default
+    if (insights.length === 0) {
+      insights.push({ emoji: "💡", color: Colors.primary, text: "Analyse my finances", action: "Get an overview", prompt: "Give me a quick summary of my financial health and 3 actionable tips to improve it." });
+    }
+    return insights.slice(0, 3);
+  }, [transactions, goals, budget, monthlySpending, topCategories]);
 
   async function pickPhoto(source: "camera" | "library") {
     setShowAttachMenu(false);
@@ -282,21 +319,36 @@ export default function AIScreen() {
         renderItem={({ item }) => <MessageBubble msg={item} />}
       />
 
-      {/* Quick prompts — first message only */}
+      {/* Proactive insights + quick prompts */}
       {messages.length <= 1 && (
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.quickList}
-          style={styles.quickScroll}
-          keyboardShouldPersistTaps="handled"
-        >
-          {QUICK_PROMPTS.map(p => (
-            <TouchableOpacity key={p} style={styles.quickChip} onPress={() => sendMessage(p)}>
-              <Text style={styles.quickChipText}>{p}</Text>
-            </TouchableOpacity>
-          ))}
-        </ScrollView>
+        <View style={styles.insightsPanel}>
+          {/* Insight chips */}
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.insightChips} keyboardShouldPersistTaps="handled">
+            {proactiveInsights.map((ins, i) => (
+              <TouchableOpacity key={i} style={[styles.insightChip, { borderColor: `${ins.color}40` }]}
+                onPress={() => sendMessage(ins.prompt)}>
+                <Text style={styles.insightChipEmoji}>{ins.emoji}</Text>
+                <View>
+                  <Text style={styles.insightChipText}>{ins.text}</Text>
+                  <Text style={[styles.insightChipAction, { color: ins.color }]}>{ins.action} →</Text>
+                </View>
+              </TouchableOpacity>
+            ))}
+          </ScrollView>
+          {/* Action buttons */}
+          <View style={styles.actionBtns}>
+            {[
+              { icon: "bar-chart-2", label: "Review subscriptions", prompt: "Which of my subscriptions are worth keeping and which should I cancel?" },
+              { icon: "target", label: "Set budget limits", prompt: "Based on my spending, what budget limits should I set for each category?" },
+              { icon: "trending-up", label: "Save more tips", prompt: "Give me 5 specific, actionable ways to save more money this month based on my spending habits." },
+            ].map(a => (
+              <TouchableOpacity key={a.label} style={styles.actionBtn} onPress={() => sendMessage(a.prompt)}>
+                <Feather name={a.icon as any} size={14} color={Colors.primary} />
+                <Text style={styles.actionBtnText}>{a.label}</Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+        </View>
       )}
 
       {/* Attach menu popup */}
@@ -445,13 +497,25 @@ const styles = StyleSheet.create({
   dotRow: { flexDirection: "row", gap: 5 },
   dot: { width: 7, height: 7, borderRadius: 3.5, backgroundColor: Colors.primary },
 
-  quickScroll: { flexGrow: 0 },
-  quickList: { paddingHorizontal: 14, paddingVertical: 8, gap: 8 },
-  quickChip: {
-    backgroundColor: Colors.card, borderRadius: 20, paddingHorizontal: 14, paddingVertical: 8,
-    borderWidth: 1, borderColor: Colors.border,
+  insightsPanel: { borderTopWidth: 1, borderTopColor: Colors.border, paddingTop: 8, paddingBottom: 4 },
+  insightChips: { paddingHorizontal: 14, paddingVertical: 4, gap: 8 },
+  insightChip: {
+    flexDirection: "row", alignItems: "center", gap: 8,
+    backgroundColor: Colors.card, borderRadius: 14,
+    paddingHorizontal: 12, paddingVertical: 10,
+    borderWidth: 1,
   },
-  quickChipText: { fontFamily: "Inter_500Medium", fontSize: 13, color: Colors.textSecondary },
+  insightChipEmoji: { fontSize: 20 },
+  insightChipText: { fontFamily: "Inter_600SemiBold", fontSize: 12, color: Colors.text },
+  insightChipAction: { fontFamily: "Inter_500Medium", fontSize: 11, marginTop: 2 },
+  actionBtns: { flexDirection: "row", flexWrap: "wrap", gap: 6, paddingHorizontal: 14, paddingBottom: 4, paddingTop: 6 },
+  actionBtn: {
+    flexDirection: "row", alignItems: "center", gap: 6,
+    backgroundColor: `${Colors.primary}15`, borderRadius: 20,
+    paddingHorizontal: 12, paddingVertical: 7,
+    borderWidth: 1, borderColor: `${Colors.primary}25`,
+  },
+  actionBtnText: { fontFamily: "Inter_500Medium", fontSize: 12, color: Colors.primary },
 
   attachMenu: {
     marginHorizontal: 14, marginBottom: 6,

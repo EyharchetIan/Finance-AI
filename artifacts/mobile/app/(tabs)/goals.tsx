@@ -142,11 +142,28 @@ export default function GoalsScreen() {
         showsVerticalScrollIndicator={false}
         ListEmptyComponent={
           <View style={styles.empty}>
-            <Feather name="target" size={48} color={Colors.textMuted} />
-            <Text style={styles.emptyTitle}>No goals yet</Text>
-            <Text style={styles.emptySubtitle}>Create goals for savings, travel, emergencies, or anything else</Text>
+            <View style={styles.emptyIllustration}>
+              <Text style={{ fontSize: 64 }}>🎯</Text>
+              <View style={styles.emptyBadge}>
+                <Text style={{ fontSize: 20 }}>✨</Text>
+              </View>
+            </View>
+            <Text style={styles.emptyTitle}>Let's get your first goal started 💪</Text>
+            <Text style={styles.emptySubtitle}>Dream big — save for a trip, emergency fund, new gadget, or anything that matters to you.</Text>
+            <View style={styles.emptyIdeas}>
+              {["🏖️ Dream vacation", "🚗 New car", "🏠 Home deposit", "💊 Emergency fund"].map(idea => (
+                <TouchableOpacity key={idea} style={styles.ideaChip} onPress={() => {
+                  const title = idea.split(" ").slice(1).join(" ");
+                  setForm(f => ({ ...f, title, emoji: idea[0] }));
+                  setShowAddModal(true);
+                }}>
+                  <Text style={styles.ideaText}>{idea}</Text>
+                </TouchableOpacity>
+              ))}
+            </View>
             <TouchableOpacity style={styles.createBtn} onPress={() => setShowAddModal(true)}>
-              <Text style={styles.createBtnText}>Create First Goal</Text>
+              <Feather name="plus" size={16} color={Colors.background} />
+              <Text style={styles.createBtnText}>Create My First Goal</Text>
             </TouchableOpacity>
           </View>
         }
@@ -301,10 +318,15 @@ const styles = StyleSheet.create({
   goalStatValue: { fontFamily: "Inter_600SemiBold", fontSize: 13, color: Colors.text },
   addFundsBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, backgroundColor: Colors.primary, borderRadius: 12, paddingVertical: 10 },
   addFundsText: { fontFamily: "Inter_600SemiBold", fontSize: 14, color: Colors.background },
-  empty: { alignItems: "center", gap: 12, paddingTop: 80 },
-  emptyTitle: { fontFamily: "Inter_700Bold", fontSize: 20, color: Colors.text },
-  emptySubtitle: { fontFamily: "Inter_400Regular", fontSize: 14, color: Colors.textSecondary, textAlign: "center", paddingHorizontal: 40 },
-  createBtn: { backgroundColor: Colors.primary, borderRadius: 14, paddingHorizontal: 24, paddingVertical: 12, marginTop: 8 },
+  empty: { alignItems: "center", gap: 12, paddingTop: 60, paddingHorizontal: 24 },
+  emptyIllustration: { position: "relative", marginBottom: 4 },
+  emptyBadge: { position: "absolute", bottom: -4, right: -8, width: 34, height: 34, borderRadius: 17, backgroundColor: Colors.card, alignItems: "center", justifyContent: "center", borderWidth: 2, borderColor: Colors.background },
+  emptyTitle: { fontFamily: "Inter_700Bold", fontSize: 22, color: Colors.text, textAlign: "center" },
+  emptySubtitle: { fontFamily: "Inter_400Regular", fontSize: 14, color: Colors.textSecondary, textAlign: "center", lineHeight: 22 },
+  emptyIdeas: { flexDirection: "row", flexWrap: "wrap", gap: 8, justifyContent: "center", marginTop: 4 },
+  ideaChip: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 20, backgroundColor: Colors.card, borderWidth: 1, borderColor: Colors.border },
+  ideaText: { fontFamily: "Inter_500Medium", fontSize: 13, color: Colors.textSecondary },
+  createBtn: { flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: Colors.primary, borderRadius: 14, paddingHorizontal: 24, paddingVertical: 14, marginTop: 8 },
   createBtnText: { fontFamily: "Inter_600SemiBold", fontSize: 16, color: Colors.background },
   modal: { flex: 1, backgroundColor: Colors.background, padding: 20 },
   modalHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 24 },
