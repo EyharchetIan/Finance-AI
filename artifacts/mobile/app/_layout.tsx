@@ -30,6 +30,7 @@ function RootLayoutNav() {
       <Stack.Screen name="purchase-evaluator" options={{ headerShown: false, presentation: "modal" }} />
       <Stack.Screen name="subscriptions" options={{ headerShown: false, presentation: "modal" }} />
       <Stack.Screen name="budget" options={{ headerShown: false, presentation: "modal" }} />
+      <Stack.Screen name="ai-assistant" options={{ headerShown: false, presentation: "modal", animation: "slide_from_bottom" }} />
     </Stack>
   );
 }

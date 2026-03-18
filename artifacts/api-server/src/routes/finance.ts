@@ -261,9 +261,10 @@ router.post("/profile", async (req, res) => {
   }
 });
 
-// AI Chat
+// AI Chat (supports text + optional images via base64)
 router.post("/ai/chat", async (req, res) => {
-  const { message, context } = req.body;
+  const { message, context, images } = req.body;
+  // images: Array<{ base64: string; mimeType: string }>
 
   res.setHeader("Content-Type", "text/event-stream");
   res.setHeader("Cache-Control", "no-cache, no-transform");
@@ -271,17 +272,35 @@ router.post("/ai/chat", async (req, res) => {
   res.flushHeaders();
 
   try {
-    const systemPrompt = `You are SmartMoney's AI financial assistant. You are helpful, practical, honest, and non-judgmental. 
+    const systemPrompt = `You are SmartMoney's AI financial assistant. You are helpful, practical, honest, and non-judgmental.
 You help users understand their spending, make smart financial decisions, and achieve their savings goals.
+If the user sends a photo of a receipt or transaction, analyze it and extract the merchant, amount, date, and category.
 You speak in simple, easy-to-understand language. You are NOT a licensed financial advisor.
-${context ? `Current context: ${context}` : ""}`;
+${context ? `User's financial context: ${context}` : ""}`;
+
+    // Build user message content (text + optional images)
+    let userContent: any;
+    if (images && images.length > 0) {
+      userContent = [
+        { type: "text", text: message },
+        ...images.map((img: { base64: string; mimeType: string }) => ({
+          type: "image_url",
+          image_url: {
+            url: `data:${img.mimeType};base64,${img.base64}`,
+            detail: "auto",
+          },
+        })),
+      ];
+    } else {
+      userContent = message;
+    }
 
     const stream = await openai.chat.completions.create({
       model: "gpt-5.2",
       max_completion_tokens: 8192,
       messages: [
         { role: "system", content: systemPrompt },
-        { role: "user", content: message },
+        { role: "user", content: userContent },
       ],
       stream: true,
     });

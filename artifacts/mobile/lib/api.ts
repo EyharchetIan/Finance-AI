@@ -42,11 +42,18 @@ export const api = {
   },
 };
 
+export interface AttachedImage {
+  base64: string;
+  mimeType: string;
+  uri: string;
+}
+
 export async function streamAiChat(
   message: string,
   context: string | undefined,
   token: string | null | undefined,
-  onChunk: (text: string) => void
+  onChunk: (text: string) => void,
+  images?: AttachedImage[]
 ) {
   const { fetch: expoFetch } = await import("expo/fetch");
   const base = getApiUrl();
@@ -57,7 +64,11 @@ export async function streamAiChat(
       "Accept": "text/event-stream",
       ...(token ? { "Authorization": `Bearer ${token}` } : {}),
     },
-    body: JSON.stringify({ message, context }),
+    body: JSON.stringify({
+      message,
+      context,
+      images: images?.map(img => ({ base64: img.base64, mimeType: img.mimeType })),
+    }),
   });
 
   if (!response.ok) throw new Error("Failed AI request");
