@@ -1,0 +1,151 @@
+import React from "react";
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Platform } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useBottomTabBarHeight } from "@react-navigation/bottom-tabs";
+import { Feather, Ionicons } from "@expo/vector-icons";
+import { router } from "expo-router";
+import * as Haptics from "expo-haptics";
+import { useAuth } from "@/lib/auth";
+import { useFinance } from "@/context/FinanceContext";
+import Colors from "@/constants/colors";
+
+function formatCurrency(n: number) {
+  return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(n);
+}
+
+function MenuItem({ icon, label, sublabel, onPress, color, rightIcon }: any) {
+  return (
+    <TouchableOpacity style={styles.menuItem} onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); onPress(); }} activeOpacity={0.7}>
+      <View style={[styles.menuIcon, { backgroundColor: `${color}22` }]}>
+        <Feather name={icon} size={18} color={color} />
+      </View>
+      <View style={{ flex: 1 }}>
+        <Text style={styles.menuLabel}>{label}</Text>
+        {sublabel && <Text style={styles.menuSublabel}>{sublabel}</Text>}
+      </View>
+      <Feather name={rightIcon || "chevron-right"} size={18} color={Colors.textMuted} />
+    </TouchableOpacity>
+  );
+}
+
+export default function MoreScreen() {
+  const insets = useSafeAreaInsets();
+  const tabBarHeight = useBottomTabBarHeight();
+  const { user, isAuthenticated, login, logout } = useAuth();
+  const { transactions, budget, healthScore } = useFinance();
+
+  const monthlySpend = transactions.filter(t => t.type === "expense").reduce((a, t) => a + t.amount, 0);
+
+  return (
+    <View style={[styles.container, { backgroundColor: Colors.background }]}>
+      <View style={[styles.header, { paddingTop: insets.top + (Platform.OS === "web" ? 67 : 8) }]}>
+        <Text style={styles.title}>More</Text>
+      </View>
+
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: tabBarHeight + 20 }}>
+        {/* Profile Card */}
+        <View style={styles.profileCard}>
+          <View style={styles.avatarContainer}>
+            {user?.profileImageUrl ? (
+              <View style={styles.avatar}>
+                <Text style={styles.avatarText}>{(user.firstName ?? "U")[0]}</Text>
+              </View>
+            ) : (
+              <View style={styles.avatar}>
+                <Text style={styles.avatarText}>{(user?.firstName ?? "G")[0]}</Text>
+              </View>
+            )}
+            <View style={styles.onlineIndicator} />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.userName}>
+              {user ? `${user.firstName ?? ""} ${user.lastName ?? ""}`.trim() || "User" : "Guest"}
+            </Text>
+            <Text style={styles.userEmail}>{user?.email ?? "Not signed in"}</Text>
+          </View>
+          {!isAuthenticated && (
+            <TouchableOpacity style={styles.signInBtn} onPress={login}>
+              <Text style={styles.signInBtnText}>Sign In</Text>
+            </TouchableOpacity>
+          )}
+        </View>
+
+        {/* Financial Summary */}
+        <View style={styles.statsRow}>
+          <View style={styles.statCard}>
+            <Text style={styles.statValue}>{formatCurrency(monthlySpend)}</Text>
+            <Text style={styles.statLabel}>Spent</Text>
+          </View>
+          <View style={styles.statCard}>
+            <Text style={[styles.statValue, { color: healthScore >= 70 ? Colors.primary : healthScore >= 40 ? Colors.gold : Colors.red }]}>{healthScore}</Text>
+            <Text style={styles.statLabel}>Health Score</Text>
+          </View>
+          <View style={styles.statCard}>
+            <Text style={styles.statValue}>{formatCurrency(budget?.totalIncome ?? 0)}</Text>
+            <Text style={styles.statLabel}>Income</Text>
+          </View>
+        </View>
+
+        {/* Features */}
+        <View style={styles.section}>
+          <Text style={styles.sectionLabel}>Tools</Text>
+          <View style={styles.menuGroup}>
+            <MenuItem icon="check-circle" label="Purchase Evaluator" sublabel="Should you buy it?" color={Colors.gold} onPress={() => router.push("/purchase-evaluator")} />
+            <MenuItem icon="repeat" label="Subscriptions" sublabel="Track recurring bills" color={Colors.purple} onPress={() => router.push("/subscriptions")} />
+            <MenuItem icon="pie-chart" label="Budget Planner" sublabel="Set monthly limits" color={Colors.accent} onPress={() => router.push("/budget")} />
+          </View>
+        </View>
+
+        <View style={styles.section}>
+          <Text style={styles.sectionLabel}>Account</Text>
+          <View style={styles.menuGroup}>
+            <MenuItem icon="user" label="Finance Profile" sublabel="Income, mode, preferences" color={Colors.primary} onPress={() => router.push("/onboarding")} />
+            <MenuItem icon="settings" label="Settings" sublabel="Notifications, currency" color={Colors.textSecondary} onPress={() => {}} />
+          </View>
+        </View>
+
+        {isAuthenticated && (
+          <TouchableOpacity style={styles.logoutBtn} onPress={() => { Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning); logout(); }}>
+            <Feather name="log-out" size={16} color={Colors.red} />
+            <Text style={styles.logoutText}>Sign Out</Text>
+          </TouchableOpacity>
+        )}
+
+        <Text style={styles.version}>SmartMoney v1.0.0</Text>
+      </ScrollView>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { flex: 1 },
+  header: { paddingHorizontal: 20, paddingBottom: 12 },
+  title: { fontFamily: "Inter_700Bold", fontSize: 28, color: Colors.text },
+  profileCard: {
+    flexDirection: "row", alignItems: "center", gap: 14,
+    marginHorizontal: 20, backgroundColor: Colors.card, borderRadius: 16,
+    padding: 16, borderWidth: 1, borderColor: Colors.border, marginBottom: 16,
+  },
+  avatarContainer: { position: "relative" },
+  avatar: { width: 52, height: 52, borderRadius: 26, backgroundColor: Colors.primary, alignItems: "center", justifyContent: "center" },
+  avatarText: { fontFamily: "Inter_700Bold", fontSize: 22, color: Colors.background },
+  onlineIndicator: { position: "absolute", bottom: 0, right: 0, width: 12, height: 12, borderRadius: 6, backgroundColor: Colors.accent, borderWidth: 2, borderColor: Colors.card },
+  userName: { fontFamily: "Inter_700Bold", fontSize: 17, color: Colors.text },
+  userEmail: { fontFamily: "Inter_400Regular", fontSize: 13, color: Colors.textSecondary, marginTop: 2 },
+  signInBtn: { backgroundColor: Colors.primary, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 8 },
+  signInBtnText: { fontFamily: "Inter_600SemiBold", fontSize: 13, color: Colors.background },
+  statsRow: { flexDirection: "row", paddingHorizontal: 20, gap: 10, marginBottom: 20 },
+  statCard: { flex: 1, backgroundColor: Colors.card, borderRadius: 14, padding: 14, alignItems: "center", borderWidth: 1, borderColor: Colors.border },
+  statValue: { fontFamily: "Inter_700Bold", fontSize: 16, color: Colors.text, marginBottom: 4 },
+  statLabel: { fontFamily: "Inter_400Regular", fontSize: 11, color: Colors.textSecondary },
+  section: { paddingHorizontal: 20, marginBottom: 20 },
+  sectionLabel: { fontFamily: "Inter_600SemiBold", fontSize: 13, color: Colors.textSecondary, marginBottom: 8, textTransform: "uppercase", letterSpacing: 0.5 },
+  menuGroup: { backgroundColor: Colors.card, borderRadius: 16, borderWidth: 1, borderColor: Colors.border, overflow: "hidden" },
+  menuItem: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: Colors.border },
+  menuIcon: { width: 36, height: 36, borderRadius: 10, alignItems: "center", justifyContent: "center" },
+  menuLabel: { fontFamily: "Inter_600SemiBold", fontSize: 15, color: Colors.text },
+  menuSublabel: { fontFamily: "Inter_400Regular", fontSize: 12, color: Colors.textSecondary, marginTop: 1 },
+  logoutBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, marginHorizontal: 20, padding: 14, borderRadius: 14, borderWidth: 1, borderColor: `${Colors.red}40`, marginBottom: 16 },
+  logoutText: { fontFamily: "Inter_600SemiBold", fontSize: 15, color: Colors.red },
+  version: { fontFamily: "Inter_400Regular", fontSize: 12, color: Colors.textMuted, textAlign: "center", marginBottom: 20 },
+});

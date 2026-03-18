@@ -1,0 +1,739 @@
+Build a full-stack AI-powered personal finance web app called SmartMoney.
+
+Important:
+Take inspiration from apps like Budget Flow Gestor Finanzas and other top budgeting, saving money, family finance, receipt scanning, and fintech apps, but create an original and premium product with its own branding and UX. The product should feel modern, useful, simple, and realistic for real users.
+
+Main goal:
+SmartMoney should be an AI financial assistant and shared money manager that helps users:
+- track expenses
+- scan receipts and statements
+- detect subscriptions
+- manage personal and family/shared budgets
+- create multiple savings goals
+- calculate if a purchase is worth it
+- understand how spending affects their goals
+- get AI help through a ChatGPT-style assistant inside the app
+
+Very important AI requirement:
+Integrate OpenAI API so the app has a real AI assistant inside it. The AI should help users analyze expenses, give saving recommendations, answer finance questions, evaluate purchases, and explain spending patterns in simple language.
+
+Do not hardcode any API key.
+Use environment variables for all secrets.
+Use:
+- OPENAI_API_KEY
+- DATABASE_URL or Supabase environment variables
+- any OCR-related keys if needed later
+
+The app should feel like:
+- an AI money coach
+- a smart receipt scanner
+- a budget planner
+- a family/shared finance workspace
+- a savings goals manager
+
+Target users:
+- students
+- young professionals
+- couples
+- families
+- roommates
+- freelancers
+- people living paycheck to paycheck
+- users saving for emergencies, subscriptions, travel, school, gadgets, rent, debt, and household costs
+
+Core product behavior:
+Users can upload PDFs, screenshots, photos of receipts, and bank statement images. The app should extract expense data, categorize transactions automatically, update the budget dashboard, connect spending to goals, and let the AI explain what is happening and what to improve.
+
+Main user questions the app should answer:
+- Where is my money going?
+- What am I wasting money on?
+- What subscriptions should I cancel?
+- Can I afford this purchase?
+- How many hours or days of work does this cost?
+- How long will it take me to save for my goal?
+- What can I cut to save faster?
+- Why is my family/shared budget going over?
+- Is this purchase necessary or just impulse?
+
+Tech stack:
+Frontend:
+- React
+- Tailwind CSS
+- React Router
+- Recharts
+- Framer Motion
+
+Backend:
+- Node.js
+- Express
+
+Database:
+- Supabase or PostgreSQL
+
+AI:
+- OpenAI API
+
+OCR / document parsing:
+- OCR support for receipt photos and screenshots
+- PDF text extraction for bank statements
+
+Build a real MVP with clean structure, good UI, and scalable architecture.
+
+Project structure to create:
+
+smartmoney/
+  client/
+    src/
+      components/
+        layout/
+          Navbar.jsx
+          Sidebar.jsx
+          PageHeader.jsx
+        dashboard/
+          SummaryCards.jsx
+          SpendingChart.jsx
+          CategoryChart.jsx
+          GoalProgress.jsx
+          InsightsCard.jsx
+          RecentTransactions.jsx
+          FinancialHealthScore.jsx
+        upload/
+          UploadDropzone.jsx
+          ReceiptPreview.jsx
+          ExtractionReviewTable.jsx
+        goals/
+          GoalCard.jsx
+          GoalForm.jsx
+          GoalBuckets.jsx
+        subscriptions/
+          SubscriptionList.jsx
+          SubscriptionSummary.jsx
+        family/
+          FamilyGroupCard.jsx
+          SharedExpenseList.jsx
+          FamilyChatBox.jsx
+          InviteMemberForm.jsx
+        ai/
+          FinanceChat.jsx
+          AiInsightPanel.jsx
+          PurchaseEvaluatorForm.jsx
+          PurchaseResultCard.jsx
+        budget/
+          BudgetPlannerForm.jsx
+          BudgetBreakdown.jsx
+        common/
+          Button.jsx
+          Card.jsx
+          Input.jsx
+          Modal.jsx
+          EmptyState.jsx
+          LoadingSpinner.jsx
+      pages/
+        LandingPage.jsx
+        LoginPage.jsx
+        SignupPage.jsx
+        OnboardingPage.jsx
+        DashboardPage.jsx
+        UploadPage.jsx
+        TransactionsPage.jsx
+        ReceiptScannerPage.jsx
+        GoalsPage.jsx
+        SubscriptionsPage.jsx
+        BudgetPlannerPage.jsx
+        PurchaseEvaluatorPage.jsx
+        TravelPlannerPage.jsx
+        FamilyPage.jsx
+        FamilyChatPage.jsx
+        AiAssistantPage.jsx
+        SettingsPage.jsx
+      hooks/
+        useAuth.js
+        useTransactions.js
+        useGoals.js
+        useFamily.js
+        useAiChat.js
+      services/
+        api.js
+        authService.js
+        transactionService.js
+        goalService.js
+        familyService.js
+        aiService.js
+      utils/
+        currency.js
+        date.js
+        goalCalculations.js
+        spendingAnalysis.js
+      App.jsx
+      main.jsx
+      index.css
+
+  server/
+    src/
+      routes/
+        authRoutes.js
+        userRoutes.js
+        transactionRoutes.js
+        uploadRoutes.js
+        receiptRoutes.js
+        statementRoutes.js
+        categoryRoutes.js
+        goalRoutes.js
+        subscriptionRoutes.js
+        budgetRoutes.js
+        purchaseRoutes.js
+        travelRoutes.js
+        familyRoutes.js
+        chatRoutes.js
+        insightsRoutes.js
+      controllers/
+        authController.js
+        userController.js
+        transactionController.js
+        uploadController.js
+        receiptController.js
+        statementController.js
+        goalController.js
+        subscriptionController.js
+        budgetController.js
+        purchaseController.js
+        travelController.js
+        familyController.js
+        chatController.js
+        insightsController.js
+      services/
+        openaiService.js
+        ocrService.js
+        pdfService.js
+        transactionParserService.js
+        categorizationService.js
+        insightsService.js
+        goalPlannerService.js
+        purchaseEvaluatorService.js
+        familyService.js
+      middleware/
+        authMiddleware.js
+        errorMiddleware.js
+      utils/
+        prompts.js
+        calculations.js
+        validators.js
+      config/
+        db.js
+        env.js
+      app.js
+      server.js
+
+  supabase/
+    schema.sql
+
+  .env.example
+  README.md
+  package.json
+
+Main features to implement:
+
+1. Authentication
+- signup
+- login
+- logout
+- protected routes
+- user profile
+
+2. Onboarding
+Ask users:
+- monthly income
+- weekly or daily income
+- hourly wage optional
+- hours worked per day
+- fixed expenses
+- savings priorities
+- current goals
+- solo, couple, or family/shared mode
+- preferred AI style:
+  - supportive
+  - direct
+  - motivational
+  - Gen Z
+
+3. Upload and scan expenses
+Allow users to upload:
+- PDF bank statements
+- screenshots from banking apps
+- photos of receipts
+- paper ticket photos
+- card statement screenshots
+
+App should:
+- extract merchant
+- extract total
+- extract date
+- detect likely category
+- let user review and edit extracted data
+- save transactions in database
+- update dashboard automatically
+- subtract expense from available budget
+
+4. Receipt scanner
+Create a dedicated receipt scanner page.
+Use OCR to detect:
+- merchant/store
+- date
+- total amount
+- tax if available
+- items if possible
+Then map it into a transaction and add it to the user account.
+
+5. Transactions
+Create full transaction management:
+- list all transactions
+- filter by category/date/type
+- edit transaction
+- delete transaction
+- mark as necessary / optional / impulsive / recurring / family / personal / goal risk
+
+6. Automatic categorization
+Categories:
+- Food
+- Groceries
+- Transport
+- Gas
+- Shopping
+- Entertainment
+- Subscriptions
+- Health
+- Education
+- Travel
+- Bills
+- Rent
+- Family
+- Kids
+- Pets
+- Personal care
+- Emergency
+- Debt
+- Other
+
+7. Dashboard
+Show:
+- total income
+- total spending
+- remaining budget
+- top categories
+- recent transactions
+- subscription total
+- savings goals progress
+- AI insights
+- financial health score
+
+8. Subscription detection
+Detect repeated merchants like:
+- Spotify
+- Netflix
+- Apple
+- YouTube
+- Amazon
+- Adobe
+- gyms
+- recurring charges
+Show:
+- active subscriptions
+- monthly total
+- yearly total
+- possible savings if canceled
+
+9. Multiple savings goals
+Allow multiple goal buckets like:
+- Emergency fund
+- Subscriptions reserve
+- Travel fund
+- Shopping limit
+- School fund
+- Household fund
+- Debt payoff
+Each goal should have:
+- title
+- target amount
+- target date
+- priority
+- current saved
+- weekly target
+- monthly target
+- projected completion
+
+10. Family/shared mode
+Create shared finance mode where users can:
+- create family/group
+- invite members
+- upload shared receipts
+- assign shared expenses
+- view household budget
+- separate personal vs shared expenses
+- comment on expenses
+- support each other on goals
+
+11. Family/shared chat
+Build an internal chat or comment system for family/group members.
+Use it for:
+- discussing shared expenses
+- asking questions about purchases
+- supporting savings goals
+- deciding if purchases are needed
+
+12. Purchase evaluator
+Create a page where the user enters:
+- item name
+- price
+- monthly income
+- hourly wage
+- active savings goals
+App should calculate:
+- hours worked
+- days worked
+- % of salary
+- % of disposable money
+- delay to goals
+- recommendation:
+  - buy now
+  - wait 24 hours
+  - wait 7 days
+  - cheaper alternative
+  - avoid for now
+
+13. Budget planner
+Create a monthly planner with:
+- fixed expenses
+- variable expenses
+- household shared expenses
+- category budgets
+- overspending alerts
+- suggested savings capacity
+
+14. Travel/event planner
+Allow goals for:
+- travel
+- birthdays
+- school payments
+- family events
+- Christmas
+- gadgets
+- rent
+- debt
+App should calculate:
+- total needed
+- weekly savings
+- monthly savings
+- realistic timeline
+- which categories to cut first
+
+15. Financial health score
+Generate a score using:
+- spending discipline
+- savings consistency
+- subscription load
+- impulse spending
+- emergency fund progress
+- goal progress
+- family/shared budget control
+
+16. Smart notifications
+Prepare support for:
+- budget exceeded
+- subscription renewal
+- falling behind on goals
+- impulse purchase warning
+- weekly summary
+- monthly health report
+
+OpenAI / AI integration requirements:
+
+Create an internal AI assistant powered by OpenAI API.
+This should work like a ChatGPT-style finance assistant embedded in the app.
+
+AI should support these use cases:
+1. Analyze transactions and explain spending patterns
+2. Give saving recommendations
+3. Detect possible unnecessary spending
+4. Answer natural language finance questions
+5. Evaluate purchases
+6. Explain which subscriptions could be canceled
+7. Suggest how to reach goals faster
+8. Help families understand shared expenses
+9. Summarize uploaded receipt or statement data
+
+Create backend service for OpenAI:
+- server/src/services/openaiService.js
+
+Create prompt file:
+- server/src/utils/prompts.js
+
+Use structured prompts for:
+- spending insights
+- savings recommendations
+- purchase evaluation
+- family finance explanations
+- goal planning
+- weekly/monthly summaries
+
+Example AI endpoints:
+- POST /api/ai/chat
+- POST /api/ai/insights
+- POST /api/ai/purchase-evaluate
+- POST /api/ai/goal-plan
+- POST /api/ai/family-summary
+
+AI behavior:
+- practical
+- simple
+- honest
+- non-judgmental
+- supportive
+- easy to understand
+- should not pretend to be a licensed financial advisor
+
+Important:
+Use OpenAI API key through environment variable OPENAI_API_KEY.
+Never expose the key in frontend code.
+All OpenAI calls must happen securely from the backend.
+
+Database schema to create:
+
+Tables:
+1. users
+- id
+- name
+- email
+- password_hash
+- monthly_income
+- weekly_income
+- daily_income
+- hourly_income
+- hours_per_day
+- ai_tone
+- mode_type
+- created_at
+
+2. transactions
+- id
+- user_id
+- family_id nullable
+- merchant
+- amount
+- date
+- category
+- type
+- label
+- is_recurring
+- is_subscription
+- notes
+- created_at
+
+3. goals
+- id
+- user_id
+- family_id nullable
+- title
+- target_amount
+- current_amount
+- target_date
+- priority
+- type
+- created_at
+
+4. subscriptions
+- id
+- user_id
+- family_id nullable
+- merchant
+- amount
+- frequency
+- next_charge_date
+- status
+
+5. families
+- id
+- name
+- owner_user_id
+- created_at
+
+6. family_members
+- id
+- family_id
+- user_id
+- role
+- joined_at
+
+7. family_messages
+- id
+- family_id
+- user_id
+- message
+- created_at
+
+8. uploads
+- id
+- user_id
+- family_id nullable
+- file_name
+- file_type
+- file_url
+- upload_kind
+- created_at
+
+9. budgets
+- id
+- user_id
+- family_id nullable
+- month
+- category
+- limit_amount
+
+10. ai_conversations
+- id
+- user_id
+- family_id nullable
+- title
+- created_at
+
+11. ai_messages
+- id
+- conversation_id
+- role
+- content
+- created_at
+
+API routes to implement:
+
+Auth:
+- POST /api/auth/signup
+- POST /api/auth/login
+- GET /api/auth/me
+
+Transactions:
+- GET /api/transactions
+- POST /api/transactions
+- PUT /api/transactions/:id
+- DELETE /api/transactions/:id
+
+Uploads / OCR:
+- POST /api/uploads
+- POST /api/receipts/scan
+- POST /api/statements/parse
+
+Goals:
+- GET /api/goals
+- POST /api/goals
+- PUT /api/goals/:id
+- DELETE /api/goals/:id
+
+Subscriptions:
+- GET /api/subscriptions
+- POST /api/subscriptions/detect
+
+Budget:
+- GET /api/budgets
+- POST /api/budgets
+
+Purchase evaluator:
+- POST /api/purchase/evaluate
+
+Travel planner:
+- POST /api/travel/plan
+
+Family:
+- POST /api/families
+- GET /api/families/:id
+- POST /api/families/:id/invite
+- GET /api/families/:id/messages
+- POST /api/families/:id/messages
+
+AI:
+- POST /api/ai/chat
+- POST /api/ai/insights
+- POST /api/ai/goal-plan
+- POST /api/ai/purchase-evaluate
+- POST /api/ai/family-summary
+
+Frontend pages to build nicely:
+1. Landing page
+2. Login page
+3. Signup page
+4. Onboarding page
+5. Dashboard page
+6. Upload/scan page
+7. Transactions page
+8. Goals page
+9. Subscriptions page
+10. Budget planner page
+11. Purchase evaluator page
+12. Travel planner page
+13. Family/shared page
+14. Family chat page
+15. AI assistant page
+16. Settings page
+
+Landing page copy should emphasize:
+- Upload statements and receipts to instantly understand your spending
+- Scan tickets and update your budget automatically
+- Get AI help inside the app
+- Manage personal and family money in one place
+- Save for emergencies, subscriptions, travel, and more
+- Make smarter purchase decisions
+
+UI requirements:
+- premium fintech design
+- clean cards
+- smooth animations
+- modern charts
+- responsive layout
+- dark mode and light mode
+- mobile-first
+- beautiful dashboard
+- simple onboarding
+- clear empty states
+- family/shared mode UI
+- AI chat interface that feels polished
+
+Also create:
+- mock data
+- example users
+- example transactions
+- example goals
+- example subscriptions
+- example family chat messages
+
+README requirements:
+Include:
+- setup instructions
+- environment variable instructions
+- how to run client and server
+- how to connect OpenAI API
+- how to connect Supabase/Postgres
+- how OCR flow works
+- disclaimer about educational financial guidance
+
+Important security requirements:
+- do not expose secrets
+- use backend-only AI calls
+- validate uploads
+- protect routes
+- sanitize inputs
+
+Final deliverables:
+1. Full project structure
+2. Working frontend
+3. Working backend
+4. Database schema
+5. OpenAI integration
+6. Receipt scanner flow
+7. PDF parsing flow
+8. Family/shared budgeting system
+9. AI finance assistant
+10. Savings goals system
+11. Purchase evaluator
+12. Beautiful responsive UI
+13. Clean scalable architecture
+14. README with setup steps
+15. MVP that looks like a serious startup product
+
+Build the MVP in a clean, scalable, realistic way with polished UI and sample data.
