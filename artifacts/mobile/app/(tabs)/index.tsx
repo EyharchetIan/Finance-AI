@@ -147,12 +147,21 @@ export default function HomeScreen() {
           </TouchableOpacity>
           <TouchableOpacity
             style={styles.quickAction}
-            onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); router.push("/purchase-evaluator"); }}
+            onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); router.push("/receipt-scanner"); }}
+          >
+            <View style={[styles.quickActionIcon, { backgroundColor: `${Colors.accent}22` }]}>
+              <Feather name="camera" size={22} color={Colors.accent} />
+            </View>
+            <Text style={styles.quickActionLabel}>Scan</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={styles.quickAction}
+            onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); router.push("/monthly-payments"); }}
           >
             <View style={[styles.quickActionIcon, { backgroundColor: `${Colors.gold}22` }]}>
-              <Feather name="check-circle" size={22} color={Colors.gold} />
+              <Feather name="credit-card" size={22} color={Colors.gold} />
             </View>
-            <Text style={styles.quickActionLabel}>Evaluate</Text>
+            <Text style={styles.quickActionLabel}>Payments</Text>
           </TouchableOpacity>
           <TouchableOpacity
             style={styles.quickAction}
@@ -165,12 +174,12 @@ export default function HomeScreen() {
           </TouchableOpacity>
           <TouchableOpacity
             style={styles.quickAction}
-            onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); router.push("/(tabs)/ai"); }}
+            onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); router.push("/discounts"); }}
           >
-            <View style={[styles.quickActionIcon, { backgroundColor: `${Colors.accent}22` }]}>
-              <Ionicons name="sparkles" size={22} color={Colors.accent} />
+            <View style={[styles.quickActionIcon, { backgroundColor: "#E879F922" }]}>
+              <Feather name="tag" size={22} color="#E879F9" />
             </View>
-            <Text style={styles.quickActionLabel}>AI Coach</Text>
+            <Text style={styles.quickActionLabel}>Deals</Text>
           </TouchableOpacity>
         </View>
 

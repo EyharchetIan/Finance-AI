@@ -37,8 +37,16 @@ export const api = {
     get: (token?: string | null) => apiFetch("/finance/profile", undefined, token),
     save: (data: any, token?: string | null) => apiFetch("/finance/profile", { method: "POST", body: JSON.stringify(data) }, token),
   },
+  monthlyPayments: {
+    list: (token?: string | null) => apiFetch("/finance/monthly-payments", undefined, token),
+    create: (data: any, token?: string | null) => apiFetch("/finance/monthly-payments", { method: "POST", body: JSON.stringify(data) }, token),
+    update: (id: number, data: any, token?: string | null) => apiFetch(`/finance/monthly-payments/${id}`, { method: "PUT", body: JSON.stringify(data) }, token),
+    delete: (id: number, token?: string | null) => apiFetch(`/finance/monthly-payments/${id}`, { method: "DELETE" }, token),
+  },
   ai: {
     purchaseEvaluate: (data: any, token?: string | null) => apiFetch("/finance/ai/purchase-evaluate", { method: "POST", body: JSON.stringify(data) }, token),
+    scanReceipt: (data: any, token?: string | null) => apiFetch("/finance/ai/scan-receipt", { method: "POST", body: JSON.stringify(data) }, token),
+    findDiscounts: (data: any, token?: string | null) => apiFetch("/finance/ai/discounts", { method: "POST", body: JSON.stringify(data) }, token),
   },
 };
 

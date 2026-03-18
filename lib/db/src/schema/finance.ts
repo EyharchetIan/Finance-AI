@@ -73,6 +73,27 @@ export const financeProfilesTable = pgTable("finance_profiles", {
   aiStyle: text("ai_style").notNull().default("supportive"),
   currency: text("currency").notNull().default("USD"),
   onboardingComplete: boolean("onboarding_complete").default(false),
+  location: text("location"),
+  bankName: text("bank_name"),
+  notificationsEnabled: boolean("notifications_enabled").default(false),
+  notificationToken: text("notification_token"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
 });
+
+export const monthlyPaymentsTable = pgTable("monthly_payments", {
+  id: serial("id").primaryKey(),
+  userId: text("user_id").notNull(),
+  name: text("name").notNull(),
+  emoji: text("emoji").notNull().default("💳"),
+  category: text("category").notNull().default("other"),
+  budgetLimit: numeric("budget_limit", { precision: 10, scale: 2 }).notNull().default("0"),
+  color: text("color").default("#00D4A0"),
+  isActive: boolean("is_active").default(true),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+});
+
+export const insertMonthlyPaymentSchema = createInsertSchema(monthlyPaymentsTable).omit({ id: true, createdAt: true, updatedAt: true });
+export type InsertMonthlyPayment = z.infer<typeof insertMonthlyPaymentSchema>;
+export type MonthlyPayment = typeof monthlyPaymentsTable.$inferSelect;

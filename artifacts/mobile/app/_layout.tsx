@@ -6,32 +6,69 @@ import {
   useFonts,
 } from "@expo-google-fonts/inter";
 import { QueryClientProvider } from "@tanstack/react-query";
-import { Stack } from "expo-router";
+import { Stack, useRouter, useSegments } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import React, { useEffect } from "react";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { KeyboardProvider } from "react-native-keyboard-controller";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
+import { View, ActivityIndicator } from "react-native";
 
 import { ErrorBoundary } from "@/components/ErrorBoundary";
-import { AuthProvider } from "@/lib/auth";
+import { AuthProvider, useAuth } from "@/lib/auth";
 import { FinanceProvider } from "@/context/FinanceContext";
 import { queryClient } from "@/lib/query-client";
+import Colors from "@/constants/colors";
 
 SplashScreen.preventAutoHideAsync();
 
-function RootLayoutNav() {
+function AuthRedirect() {
+  const { isAuthenticated, isLoading } = useAuth();
+  const router = useRouter();
+  const segments = useSegments();
+
+  useEffect(() => {
+    if (isLoading) return;
+    const inAuthGroup = segments[0] === "login";
+    if (!isAuthenticated && !inAuthGroup) {
+      router.replace("/login");
+    } else if (isAuthenticated && inAuthGroup) {
+      router.replace("/(tabs)");
+    }
+  }, [isAuthenticated, isLoading, segments]);
+
+  return null;
+}
+
+function AppShell() {
+  const { isLoading, isAuthenticated } = useAuth();
+
+  if (isLoading) {
+    return (
+      <View style={{ flex: 1, backgroundColor: Colors.background, alignItems: "center", justifyContent: "center" }}>
+        <ActivityIndicator color={Colors.primary} size="large" />
+      </View>
+    );
+  }
+
   return (
-    <Stack screenOptions={{ headerShown: false }}>
-      <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-      <Stack.Screen name="onboarding" options={{ headerShown: false, animation: "slide_from_bottom" }} />
-      <Stack.Screen name="add-transaction" options={{ headerShown: false, presentation: "modal" }} />
-      <Stack.Screen name="purchase-evaluator" options={{ headerShown: false, presentation: "modal" }} />
-      <Stack.Screen name="subscriptions" options={{ headerShown: false, presentation: "modal" }} />
-      <Stack.Screen name="budget" options={{ headerShown: false, presentation: "modal" }} />
-      <Stack.Screen name="ai-assistant" options={{ headerShown: false, presentation: "modal", animation: "slide_from_bottom" }} />
-    </Stack>
+    <FinanceProvider>
+      <AuthRedirect />
+      <Stack screenOptions={{ headerShown: false }}>
+        <Stack.Screen name="login" options={{ headerShown: false, animation: "fade" }} />
+        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+        <Stack.Screen name="onboarding" options={{ headerShown: false, animation: "slide_from_bottom" }} />
+        <Stack.Screen name="add-transaction" options={{ headerShown: false, presentation: "modal" }} />
+        <Stack.Screen name="purchase-evaluator" options={{ headerShown: false, presentation: "modal" }} />
+        <Stack.Screen name="subscriptions" options={{ headerShown: false, presentation: "modal" }} />
+        <Stack.Screen name="budget" options={{ headerShown: false, presentation: "modal" }} />
+        <Stack.Screen name="ai-assistant" options={{ headerShown: false, presentation: "modal", animation: "slide_from_bottom" }} />
+        <Stack.Screen name="monthly-payments" options={{ headerShown: false, presentation: "modal" }} />
+        <Stack.Screen name="receipt-scanner" options={{ headerShown: false, presentation: "modal" }} />
+        <Stack.Screen name="discounts" options={{ headerShown: false, presentation: "modal" }} />
+      </Stack>
+    </FinanceProvider>
   );
 }
 
@@ -44,9 +81,7 @@ export default function RootLayout() {
   });
 
   useEffect(() => {
-    if (fontsLoaded || fontError) {
-      SplashScreen.hideAsync();
-    }
+    if (fontsLoaded || fontError) SplashScreen.hideAsync();
   }, [fontsLoaded, fontError]);
 
   if (!fontsLoaded && !fontError) return null;
@@ -55,16 +90,14 @@ export default function RootLayout() {
     <SafeAreaProvider>
       <ErrorBoundary>
         <QueryClientProvider client={queryClient}>
-          <AuthProvider>
-            <FinanceProvider>
-              <GestureHandlerRootView style={{ flex: 1 }}>
-                <KeyboardProvider>
-                  <StatusBar style="light" />
-                  <RootLayoutNav />
-                </KeyboardProvider>
-              </GestureHandlerRootView>
-            </FinanceProvider>
-          </AuthProvider>
+          <GestureHandlerRootView style={{ flex: 1 }}>
+            <KeyboardProvider>
+              <StatusBar style="light" />
+              <AuthProvider>
+                <AppShell />
+              </AuthProvider>
+            </KeyboardProvider>
+          </GestureHandlerRootView>
         </QueryClientProvider>
       </ErrorBoundary>
     </SafeAreaProvider>

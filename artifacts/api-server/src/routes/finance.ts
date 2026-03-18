@@ -6,6 +6,7 @@ import {
   subscriptionsTable,
   budgetsTable,
   financeProfilesTable,
+  monthlyPaymentsTable,
 } from "@workspace/db";
 import { eq, desc, and } from "drizzle-orm";
 import { openai } from "@workspace/integrations-openai-ai-server";
@@ -16,22 +17,16 @@ function getUserId(req: any): string {
   return req.user?.id ?? "anonymous";
 }
 
-// Transactions
+// ─── Transactions ───────────────────────────────────────────────────────────
 router.get("/transactions", async (req, res) => {
   try {
     const userId = getUserId(req);
     const limit = req.query.limit ? parseInt(req.query.limit as string) : 100;
-    const txns = await db
-      .select()
-      .from(transactionsTable)
+    const txns = await db.select().from(transactionsTable)
       .where(eq(transactionsTable.userId, userId))
-      .orderBy(desc(transactionsTable.date))
-      .limit(limit);
-    res.json(txns.map(t => ({
-      ...t,
-      amount: parseFloat(t.amount),
-    })));
-  } catch (err) {
+      .orderBy(desc(transactionsTable.date)).limit(limit);
+    res.json(txns.map(t => ({ ...t, amount: parseFloat(t.amount) })));
+  } catch {
     res.status(500).json({ error: "Failed to fetch transactions" });
   }
 });
@@ -63,12 +58,12 @@ router.delete("/transactions/:id", async (req, res) => {
     const id = parseInt(req.params.id);
     await db.delete(transactionsTable).where(eq(transactionsTable.id, id));
     res.status(204).end();
-  } catch (err) {
+  } catch {
     res.status(500).json({ error: "Failed to delete transaction" });
   }
 });
 
-// Goals
+// ─── Goals ───────────────────────────────────────────────────────────────────
 router.get("/goals", async (req, res) => {
   try {
     const userId = getUserId(req);
@@ -78,17 +73,15 @@ router.get("/goals", async (req, res) => {
       const current = parseFloat(g.currentAmount);
       const daysLeft = Math.max(0, Math.ceil((new Date(g.targetDate).getTime() - Date.now()) / 86400000));
       const remaining = Math.max(0, target - current);
-      const weeklyTarget = daysLeft > 0 ? (remaining / (daysLeft / 7)) : 0;
-      const monthlyTarget = daysLeft > 0 ? (remaining / (daysLeft / 30)) : 0;
       return {
         ...g,
         targetAmount: target,
         currentAmount: current,
-        weeklyTarget: Math.round(weeklyTarget * 100) / 100,
-        monthlyTarget: Math.round(monthlyTarget * 100) / 100,
+        weeklyTarget: daysLeft > 0 ? Math.round((remaining / (daysLeft / 7)) * 100) / 100 : 0,
+        monthlyTarget: daysLeft > 0 ? Math.round((remaining / (daysLeft / 30)) * 100) / 100 : 0,
       };
     }));
-  } catch (err) {
+  } catch {
     res.status(500).json({ error: "Failed to fetch goals" });
   }
 });
@@ -128,62 +121,51 @@ router.put("/goals/:id", async (req, res) => {
     if (body.color !== undefined) updateData.color = body.color;
     const [goal] = await db.update(goalsTable).set(updateData).where(eq(goalsTable.id, id)).returning();
     res.json({ ...goal, targetAmount: parseFloat(goal.targetAmount), currentAmount: parseFloat(goal.currentAmount), weeklyTarget: 0, monthlyTarget: 0 });
-  } catch (err) {
+  } catch {
     res.status(500).json({ error: "Failed to update goal" });
   }
 });
 
 router.delete("/goals/:id", async (req, res) => {
   try {
-    const id = parseInt(req.params.id);
-    await db.delete(goalsTable).where(eq(goalsTable.id, id));
+    await db.delete(goalsTable).where(eq(goalsTable.id, parseInt(req.params.id)));
     res.status(204).end();
-  } catch (err) {
+  } catch {
     res.status(500).json({ error: "Failed to delete goal" });
   }
 });
 
-// Subscriptions - detect from recurring transactions
+// ─── Subscriptions ───────────────────────────────────────────────────────────
 router.get("/subscriptions", async (req, res) => {
   try {
     const userId = getUserId(req);
     const subs = await db.select().from(subscriptionsTable).where(eq(subscriptionsTable.userId, userId));
     res.json(subs.map(s => ({ ...s, amount: parseFloat(s.amount) })));
-  } catch (err) {
+  } catch {
     res.status(500).json({ error: "Failed to fetch subscriptions" });
   }
 });
 
-// Budget
+// ─── Budget ───────────────────────────────────────────────────────────────────
 router.get("/budget", async (req, res) => {
   try {
     const userId = getUserId(req);
     const [budget] = await db.select().from(budgetsTable).where(eq(budgetsTable.userId, userId));
     const txns = await db.select().from(transactionsTable).where(eq(transactionsTable.userId, userId));
-
     const totalIncome = txns.filter(t => t.type === "income").reduce((a, t) => a + parseFloat(t.amount), 0);
     const totalSpending = txns.filter(t => t.type === "expense").reduce((a, t) => a + parseFloat(t.amount), 0);
-    const remaining = totalIncome - totalSpending;
-
     const categorySpending: Record<string, number> = {};
     txns.filter(t => t.type === "expense").forEach(t => {
       categorySpending[t.category] = (categorySpending[t.category] || 0) + parseFloat(t.amount);
     });
-
-    const categoryBreakdown = Object.entries(categorySpending).map(([category, spent]) => ({
-      category,
-      budgeted: 0,
-      spent,
-    }));
-
     res.json({
       totalIncome,
       totalSpending,
-      remaining,
-      categoryBreakdown,
+      remaining: totalIncome - totalSpending,
+      categoryBreakdown: Object.entries(categorySpending).map(([category, spent]) => ({ category, budgeted: 0, spent })),
       monthlyIncomeBudget: budget ? parseFloat(budget.monthlyIncome) : 0,
     });
-  } catch (err) {
+  } catch {
     res.status(500).json({ error: "Failed to fetch budget" });
   }
 });
@@ -193,22 +175,19 @@ router.post("/budget", async (req, res) => {
     const userId = getUserId(req);
     const { monthlyIncome, categoryBudgets } = req.body;
     const [existing] = await db.select().from(budgetsTable).where(eq(budgetsTable.userId, userId));
-    const data = {
-      monthlyIncome: monthlyIncome.toString(),
-      categoryBudgetsJson: JSON.stringify(categoryBudgets || []),
-    };
+    const data = { monthlyIncome: monthlyIncome.toString(), categoryBudgetsJson: JSON.stringify(categoryBudgets || []) };
     if (existing) {
       await db.update(budgetsTable).set({ ...data, updatedAt: new Date() }).where(eq(budgetsTable.userId, userId));
     } else {
       await db.insert(budgetsTable).values({ userId, ...data });
     }
     res.json({ monthlyIncome, categoryBudgets: categoryBudgets || [], totalIncome: 0, totalSpending: 0, remaining: 0, categoryBreakdown: [] });
-  } catch (err) {
+  } catch {
     res.status(500).json({ error: "Failed to set budget" });
   }
 });
 
-// Finance Profile
+// ─── Finance Profile ──────────────────────────────────────────────────────────
 router.get("/profile", async (req, res) => {
   try {
     const userId = getUserId(req);
@@ -223,7 +202,7 @@ router.get("/profile", async (req, res) => {
       hourlyWage: parseFloat(profile.hourlyWage || "0"),
       hoursPerDay: parseFloat(profile.hoursPerDay || "8"),
     });
-  } catch (err) {
+  } catch {
     res.status(500).json({ error: "Failed to fetch profile" });
   }
 });
@@ -233,7 +212,7 @@ router.post("/profile", async (req, res) => {
     const userId = getUserId(req);
     const body = req.body;
     const [existing] = await db.select().from(financeProfilesTable).where(eq(financeProfilesTable.userId, userId));
-    const data = {
+    const data: any = {
       monthlyIncome: (body.monthlyIncome || 0).toString(),
       hourlyWage: (body.hourlyWage || 0).toString(),
       hoursPerDay: (body.hoursPerDay || 8).toString(),
@@ -243,6 +222,10 @@ router.post("/profile", async (req, res) => {
       onboardingComplete: body.onboardingComplete ?? true,
       updatedAt: new Date(),
     };
+    if (body.location !== undefined) data.location = body.location;
+    if (body.bankName !== undefined) data.bankName = body.bankName;
+    if (body.notificationsEnabled !== undefined) data.notificationsEnabled = body.notificationsEnabled;
+    if (body.notificationToken !== undefined) data.notificationToken = body.notificationToken;
     let profile;
     if (existing) {
       [profile] = await db.update(financeProfilesTable).set(data).where(eq(financeProfilesTable.userId, userId)).returning();
@@ -261,10 +244,184 @@ router.post("/profile", async (req, res) => {
   }
 });
 
-// AI Chat (supports text + optional images via base64)
+// ─── Monthly Payments ─────────────────────────────────────────────────────────
+router.get("/monthly-payments", async (req, res) => {
+  try {
+    const userId = getUserId(req);
+    const payments = await db.select().from(monthlyPaymentsTable)
+      .where(and(eq(monthlyPaymentsTable.userId, userId), eq(monthlyPaymentsTable.isActive, true)))
+      .orderBy(desc(monthlyPaymentsTable.createdAt));
+
+    // Get current month transactions to calculate spending per category
+    const now = new Date();
+    const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
+    const txns = await db.select().from(transactionsTable)
+      .where(eq(transactionsTable.userId, userId));
+    const monthTxns = txns.filter(t => new Date(t.date) >= monthStart && t.type === "expense");
+
+    const result = payments.map(p => {
+      const spent = monthTxns
+        .filter(t => t.category.toLowerCase() === p.category.toLowerCase() || t.merchant.toLowerCase().includes(p.name.toLowerCase()))
+        .reduce((a, t) => a + parseFloat(t.amount), 0);
+      const limit = parseFloat(p.budgetLimit);
+      return {
+        ...p,
+        budgetLimit: limit,
+        spentThisMonth: Math.round(spent * 100) / 100,
+        remaining: Math.max(0, Math.round((limit - spent) * 100) / 100),
+        percentUsed: limit > 0 ? Math.min(100, Math.round((spent / limit) * 100)) : 0,
+      };
+    });
+    res.json(result);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Failed to fetch monthly payments" });
+  }
+});
+
+router.post("/monthly-payments", async (req, res) => {
+  try {
+    const userId = getUserId(req);
+    const body = req.body;
+    const [payment] = await db.insert(monthlyPaymentsTable).values({
+      userId,
+      name: body.name,
+      emoji: body.emoji || "💳",
+      category: body.category || "other",
+      budgetLimit: (body.budgetLimit || 0).toString(),
+      color: body.color || "#00D4A0",
+    }).returning();
+    res.status(201).json({ ...payment, budgetLimit: parseFloat(payment.budgetLimit), spentThisMonth: 0, remaining: parseFloat(payment.budgetLimit), percentUsed: 0 });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Failed to create monthly payment" });
+  }
+});
+
+router.put("/monthly-payments/:id", async (req, res) => {
+  try {
+    const id = parseInt(req.params.id);
+    const body = req.body;
+    const updateData: any = { updatedAt: new Date() };
+    if (body.name !== undefined) updateData.name = body.name;
+    if (body.emoji !== undefined) updateData.emoji = body.emoji;
+    if (body.category !== undefined) updateData.category = body.category;
+    if (body.budgetLimit !== undefined) updateData.budgetLimit = body.budgetLimit.toString();
+    if (body.color !== undefined) updateData.color = body.color;
+    const [payment] = await db.update(monthlyPaymentsTable).set(updateData).where(eq(monthlyPaymentsTable.id, id)).returning();
+    res.json({ ...payment, budgetLimit: parseFloat(payment.budgetLimit), spentThisMonth: 0, remaining: parseFloat(payment.budgetLimit), percentUsed: 0 });
+  } catch {
+    res.status(500).json({ error: "Failed to update monthly payment" });
+  }
+});
+
+router.delete("/monthly-payments/:id", async (req, res) => {
+  try {
+    await db.update(monthlyPaymentsTable).set({ isActive: false, updatedAt: new Date() }).where(eq(monthlyPaymentsTable.id, parseInt(req.params.id)));
+    res.status(204).end();
+  } catch {
+    res.status(500).json({ error: "Failed to delete monthly payment" });
+  }
+});
+
+// ─── Receipt Scanner ──────────────────────────────────────────────────────────
+router.post("/ai/scan-receipt", async (req, res) => {
+  try {
+    const { image, mimeType } = req.body;
+    if (!image) { res.status(400).json({ error: "No image provided" }); return; }
+
+    const prompt = `You are a receipt scanner. Analyze this receipt image and extract the transaction details.
+Respond ONLY with a valid JSON object with these exact fields:
+{
+  "merchant": "store or restaurant name",
+  "amount": 12.99,
+  "category": "one of: food, groceries, transport, entertainment, health, shopping, utilities, other",
+  "date": "YYYY-MM-DD",
+  "items": ["item 1", "item 2"],
+  "confidence": 0.95
+}
+If you cannot read the receipt clearly, use your best estimate and set confidence lower.
+Today's date is ${new Date().toISOString().split("T")[0]}.`;
+
+    const completion = await openai.chat.completions.create({
+      model: "gpt-5.2",
+      max_completion_tokens: 500,
+      messages: [{
+        role: "user",
+        content: [
+          { type: "text", text: prompt },
+          { type: "image_url", image_url: { url: `data:${mimeType || "image/jpeg"};base64,${image}`, detail: "high" } },
+        ],
+      }],
+      response_format: { type: "json_object" },
+    });
+
+    const result = JSON.parse(completion.choices[0].message.content || "{}");
+    res.json({
+      merchant: result.merchant || "Unknown",
+      amount: parseFloat(result.amount) || 0,
+      category: result.category || "other",
+      date: result.date || new Date().toISOString().split("T")[0],
+      items: result.items || [],
+      confidence: result.confidence || 0.8,
+    });
+  } catch (err) {
+    console.error("Receipt scan error:", err);
+    res.status(500).json({ error: "Failed to scan receipt" });
+  }
+});
+
+// ─── AI Discounts Finder ──────────────────────────────────────────────────────
+router.post("/ai/discounts", async (req, res) => {
+  try {
+    const { location, topCategories, monthlySpend, goals } = req.body;
+    const prompt = `You are a personal finance assistant helping find discounts and savings opportunities.
+
+User profile:
+- Location: ${location || "Not specified"}
+- Top spending categories: ${topCategories?.join(", ") || "general"}
+- Monthly spend: $${monthlySpend || 0}
+- Financial goals: ${goals || "save money"}
+
+Find 6 specific, actionable discount and savings opportunities tailored to this user. Focus on:
+1. Cashback apps and credit card offers
+2. Subscription alternatives or downgrades
+3. Local deals or store loyalty programs
+4. Coupon sites or discount codes
+5. Price comparison opportunities
+6. Time-sensitive promotions
+
+Respond with a JSON array of exactly 6 items:
+[
+  {
+    "title": "Short title",
+    "description": "1-2 sentence actionable description",
+    "category": "one of: cashback, subscription, grocery, dining, transport, shopping, utilities, entertainment",
+    "estimatedSavings": "$X/month or $X one-time",
+    "emoji": "relevant emoji",
+    "actionText": "Go to [App/Website]"
+  }
+]`;
+
+    const completion = await openai.chat.completions.create({
+      model: "gpt-5.2",
+      max_completion_tokens: 1200,
+      messages: [{ role: "user", content: prompt }],
+      response_format: { type: "json_object" },
+    });
+
+    const raw = JSON.parse(completion.choices[0].message.content || "{}");
+    const discounts = Array.isArray(raw) ? raw : (raw.discounts || raw.items || []);
+    res.json({ discounts: discounts.slice(0, 6) });
+  } catch (err) {
+    console.error("Discounts error:", err);
+    res.status(500).json({ error: "Failed to find discounts" });
+  }
+});
+
+// ─── AI Chat (text + images) ──────────────────────────────────────────────────
 router.post("/ai/chat", async (req, res) => {
   const { message, context, images } = req.body;
-  // images: Array<{ base64: string; mimeType: string }>
 
   res.setHeader("Content-Type", "text/event-stream");
   res.setHeader("Cache-Control", "no-cache, no-transform");
@@ -278,17 +435,13 @@ If the user sends a photo of a receipt or transaction, analyze it and extract th
 You speak in simple, easy-to-understand language. You are NOT a licensed financial advisor.
 ${context ? `User's financial context: ${context}` : ""}`;
 
-    // Build user message content (text + optional images)
     let userContent: any;
     if (images && images.length > 0) {
       userContent = [
         { type: "text", text: message },
         ...images.map((img: { base64: string; mimeType: string }) => ({
           type: "image_url",
-          image_url: {
-            url: `data:${img.mimeType};base64,${img.base64}`,
-            detail: "auto",
-          },
+          image_url: { url: `data:${img.mimeType};base64,${img.base64}`, detail: "auto" },
         })),
       ];
     } else {
@@ -307,9 +460,7 @@ ${context ? `User's financial context: ${context}` : ""}`;
 
     for await (const chunk of stream) {
       const text = chunk.choices[0]?.delta?.content;
-      if (text) {
-        res.write(`data: ${JSON.stringify({ content: text })}\n\n`);
-      }
+      if (text) res.write(`data: ${JSON.stringify({ content: text })}\n\n`);
     }
     res.write(`data: ${JSON.stringify({ done: true })}\n\n`);
     res.end();
@@ -320,7 +471,7 @@ ${context ? `User's financial context: ${context}` : ""}`;
   }
 });
 
-// Purchase Evaluator
+// ─── Purchase Evaluator ───────────────────────────────────────────────────────
 router.post("/ai/purchase-evaluate", async (req, res) => {
   try {
     const { itemName, price, monthlyIncome, hourlyWage, activeGoals } = req.body;
