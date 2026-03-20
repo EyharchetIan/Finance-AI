@@ -4,12 +4,12 @@ import {
   Alert, Platform,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useBottomTabBarHeight } from "@react-navigation/bottom-tabs";
 import { Feather } from "@expo/vector-icons";
 import { router } from "expo-router";
 import * as Haptics from "expo-haptics";
 import { useFinance } from "@/context/FinanceContext";
 import Colors from "@/constants/colors";
+import { useTabBarHeight } from "@/hooks/use-tab-bar-height";
 
 const CATEGORIES = ["All", "Food", "Groceries", "Transport", "Shopping", "Entertainment", "Subscriptions", "Health", "Education", "Travel", "Bills", "Rent", "Other"];
 
@@ -37,7 +37,7 @@ function formatDate(d: string) {
 
 export default function TransactionsScreen() {
   const insets = useSafeAreaInsets();
-  const tabBarHeight = useBottomTabBarHeight();
+  const tabBarHeight = useTabBarHeight();
   const { transactions, deleteTransaction } = useFinance();
   const [filter, setFilter] = useState("All");
 

@@ -14,7 +14,6 @@ import {
   Alert,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useBottomTabBarHeight } from "@react-navigation/bottom-tabs";
 import { Feather, Ionicons, MaterialIcons } from "@expo/vector-icons";
 import * as ImagePicker from "expo-image-picker";
 import * as DocumentPicker from "expo-document-picker";
@@ -23,6 +22,7 @@ import { streamAiChat, AttachedImage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { useFinance } from "@/context/FinanceContext";
 import Colors from "@/constants/colors";
+import { useTabBarHeight } from "@/hooks/use-tab-bar-height";
 
 interface AttachedFile {
   name: string;
@@ -37,6 +37,31 @@ interface Message {
   content: string;
   images?: AttachedImage[];
   files?: AttachedFile[];
+}
+
+async function readUriAsBase64(uri: string): Promise<string> {
+  const response = await fetch(uri);
+  const blob = await response.blob();
+
+  return await new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+
+    reader.onloadend = () => {
+      if (typeof reader.result !== "string") {
+        reject(new Error("Failed to read file as base64"));
+        return;
+      }
+
+      const [, base64 = ""] = reader.result.split(",", 2);
+      resolve(base64);
+    };
+
+    reader.onerror = () => {
+      reject(reader.error ?? new Error("Failed to read file as base64"));
+    };
+
+    reader.readAsDataURL(blob);
+  });
 }
 
 const QUICK_PROMPTS = [
@@ -94,7 +119,7 @@ function MessageBubble({ msg }: { msg: Message }) {
 
 export default function AIScreen() {
   const insets = useSafeAreaInsets();
-  const tabBarHeight = useBottomTabBarHeight();
+  const tabBarHeight = useTabBarHeight();
   const { token } = useAuth();
   const { transactions, goals, budget, monthlySpending, topCategories } = useFinance();
 
@@ -200,8 +225,7 @@ export default function AIScreen() {
           if (isImg(asset.mimeType ?? "")) {
             // Treat as image — load base64
             try {
-              const { FileSystem } = await import("expo-file-system");
-              const b64 = await FileSystem.readAsStringAsync(asset.uri, { encoding: "base64" as any });
+              const b64 = await readUriAsBase64(asset.uri);
               newImgs.push({ base64: b64, mimeType: asset.mimeType ?? "image/jpeg", uri: asset.uri });
             } catch {
               newFiles.push({ name: asset.name, mimeType: asset.mimeType ?? "application/octet-stream", uri: asset.uri, size: asset.size });

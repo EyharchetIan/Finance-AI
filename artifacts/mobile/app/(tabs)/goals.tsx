@@ -4,12 +4,12 @@ import {
   Alert, Platform, Modal, TextInput, ScrollView,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useBottomTabBarHeight } from "@react-navigation/bottom-tabs";
 import { Feather } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import { router } from "expo-router";
 import { useFinance } from "@/context/FinanceContext";
 import Colors from "@/constants/colors";
+import { useTabBarHeight } from "@/hooks/use-tab-bar-height";
 
 const GOAL_EMOJIS = ["🎯", "✈️", "🏠", "🚗", "📱", "💍", "🎓", "🏥", "🐾", "🎄", "💰", "🏖️", "💪", "🎮", "📚"];
 
@@ -73,7 +73,7 @@ function GoalCard({ goal, onAddFunds, onDelete }: { goal: any; onAddFunds: () =>
 
 export default function GoalsScreen() {
   const insets = useSafeAreaInsets();
-  const tabBarHeight = useBottomTabBarHeight();
+  const tabBarHeight = useTabBarHeight();
   const { goals, addGoal, updateGoal, deleteGoal } = useFinance();
   const [showAddModal, setShowAddModal] = useState(false);
   const [showFundsModal, setShowFundsModal] = useState<{ goal: any } | null>(null);

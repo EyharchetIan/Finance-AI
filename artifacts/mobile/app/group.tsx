@@ -130,9 +130,16 @@ export default function GroupScreen() {
     tap();
     if (!group?.inviteCode) return;
     try {
-      const Clipboard = (await import("expo-clipboard")).default;
-      await Clipboard.setStringAsync(group.inviteCode);
-      Alert.alert("Copied!", `Invite code ${group.inviteCode} copied to clipboard`);
+      if (Platform.OS === "web" && typeof navigator !== "undefined" && navigator.clipboard) {
+        await navigator.clipboard.writeText(group.inviteCode);
+        Alert.alert("Copied!", `Invite code ${group.inviteCode} copied to clipboard`);
+        return;
+      }
+
+      await Share.share({
+        message: group.inviteCode,
+        title: "SmartMoney Invite Code",
+      });
     } catch {
       Alert.alert("Invite Code", group.inviteCode);
     }

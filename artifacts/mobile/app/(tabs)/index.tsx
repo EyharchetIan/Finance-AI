@@ -4,7 +4,6 @@ import {
   RefreshControl, Platform, Dimensions, Animated, ImageBackground,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useBottomTabBarHeight } from "@react-navigation/bottom-tabs";
 import { Feather, Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import * as Haptics from "expo-haptics";
@@ -15,6 +14,7 @@ import { useBackground } from "@/context/BackgroundContext";
 import { SpendingDonut, SpendingDonutLegend } from "@/components/SpendingDonut";
 import { WeeklyBar, buildWeeklyData } from "@/components/WeeklyBar";
 import Colors from "@/constants/colors";
+import { useTabBarHeight } from "@/hooks/use-tab-bar-height";
 
 const { width } = Dimensions.get("window");
 
@@ -292,7 +292,7 @@ function computeInsights(transactions: any[], goals: any[], budget: any, monthly
 
 export default function HomeScreen() {
   const insets = useSafeAreaInsets();
-  const tabBarHeight = useBottomTabBarHeight();
+  const tabBarHeight = useTabBarHeight();
   const { transactions, filteredTransactions, goals, budget, isLoading, refetchAll, healthScore, monthlySpending, topCategories, activeCardId } = useFinance();
   const { user } = useAuth();
   const [refreshing, setRefreshing] = React.useState(false);
@@ -329,11 +329,8 @@ export default function HomeScreen() {
   const budgetPct = totalIncome > 0 ? Math.min(1, monthlySpending / totalIncome) : 0;
   const budgetColor = budgetPct >= 0.9 ? Colors.red : budgetPct >= 0.7 ? Colors.gold : Colors.primary;
 
-  const Wrapper = currentSource ? ImageBackground : View;
-  const wrapperProps = currentSource ? { source: currentSource, style: styles.container, imageStyle: { opacity: 0.22 } } : { style: styles.container };
-
-  return (
-    <Wrapper {...wrapperProps}>
+  const content = (
+    <>
       {currentSource && <View style={{ ...StyleSheet.absoluteFillObject, backgroundColor: Colors.background, opacity: 0.78 }} />}
       <ScrollView
         contentContainerStyle={{ paddingBottom: tabBarHeight + 20 }}
@@ -581,7 +578,19 @@ export default function HomeScreen() {
           )}
         </View>
       </ScrollView>
-    </Wrapper>
+    </>
+  );
+
+  return currentSource ? (
+    <ImageBackground
+      source={currentSource}
+      style={styles.container}
+      imageStyle={{ opacity: 0.22 }}
+    >
+      {content}
+    </ImageBackground>
+  ) : (
+    <View style={styles.container}>{content}</View>
   );
 }
 
