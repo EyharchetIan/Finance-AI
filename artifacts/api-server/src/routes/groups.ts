@@ -22,10 +22,16 @@ router.post("/groups", async (req, res) => {
   try {
     const userId = getUserId(req);
     const { name, emoji } = req.body;
-    if (!name?.trim()) return res.status(400).json({ error: "Group name required" });
+    if (!name?.trim()) {
+      res.status(400).json({ error: "Group name required" });
+      return;
+    }
 
     const existing = await db.select().from(groupMembersTable).where(eq(groupMembersTable.userId, userId));
-    if (existing.length > 0) return res.status(400).json({ error: "You are already in a group" });
+    if (existing.length > 0) {
+      res.status(400).json({ error: "You are already in a group" });
+      return;
+    }
 
     let inviteCode = generateCode();
     let attempts = 0;
@@ -52,9 +58,11 @@ router.post("/groups", async (req, res) => {
     });
 
     res.json(group);
+    return;
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: "Failed to create group" });
+    return;
   }
 });
 
@@ -62,17 +70,29 @@ router.post("/groups/join", async (req, res) => {
   try {
     const userId = getUserId(req);
     const { code } = req.body;
-    if (!code) return res.status(400).json({ error: "Invite code required" });
+    if (!code) {
+      res.status(400).json({ error: "Invite code required" });
+      return;
+    }
 
     const [group] = await db.select().from(groupsTable).where(eq(groupsTable.inviteCode, code.toUpperCase().trim()));
-    if (!group) return res.status(404).json({ error: "Invalid invite code" });
+    if (!group) {
+      res.status(404).json({ error: "Invalid invite code" });
+      return;
+    }
 
     const alreadyMember = await db.select().from(groupMembersTable)
       .where(and(eq(groupMembersTable.groupId, group.id), eq(groupMembersTable.userId, userId)));
-    if (alreadyMember.length > 0) return res.status(400).json({ error: "Already in this group" });
+    if (alreadyMember.length > 0) {
+      res.status(400).json({ error: "Already in this group" });
+      return;
+    }
 
     const inOtherGroup = await db.select().from(groupMembersTable).where(eq(groupMembersTable.userId, userId));
-    if (inOtherGroup.length > 0) return res.status(400).json({ error: "You are already in a group" });
+    if (inOtherGroup.length > 0) {
+      res.status(400).json({ error: "You are already in a group" });
+      return;
+    }
 
     const memberCount = await db.select().from(groupMembersTable).where(eq(groupMembersTable.groupId, group.id));
     const color = AVATAR_COLORS[memberCount.length % AVATAR_COLORS.length];
@@ -86,9 +106,11 @@ router.post("/groups/join", async (req, res) => {
     });
 
     res.json(group);
+    return;
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: "Failed to join group" });
+    return;
   }
 });
 
@@ -96,16 +118,24 @@ router.get("/groups/mine", async (req, res) => {
   try {
     const userId = getUserId(req);
     const [membership] = await db.select().from(groupMembersTable).where(eq(groupMembersTable.userId, userId));
-    if (!membership) return res.json(null);
+    if (!membership) {
+      res.json(null);
+      return;
+    }
 
     const [group] = await db.select().from(groupsTable).where(eq(groupsTable.id, membership.groupId));
-    if (!group) return res.json(null);
+    if (!group) {
+      res.json(null);
+      return;
+    }
 
     const members = await db.select().from(groupMembersTable).where(eq(groupMembersTable.groupId, group.id));
     res.json({ ...group, members, myRole: membership.role });
+    return;
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: "Failed to fetch group" });
+    return;
   }
 });
 
@@ -113,7 +143,10 @@ router.get("/groups/feed", async (req, res) => {
   try {
     const userId = getUserId(req);
     const [membership] = await db.select().from(groupMembersTable).where(eq(groupMembersTable.userId, userId));
-    if (!membership) return res.json([]);
+    if (!membership) {
+      res.json([]);
+      return;
+    }
 
     const members = await db.select().from(groupMembersTable).where(eq(groupMembersTable.groupId, membership.groupId));
     const memberIds = members.map(m => m.userId);
@@ -136,9 +169,11 @@ router.get("/groups/feed", async (req, res) => {
       }));
 
     res.json(enriched);
+    return;
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: "Failed to fetch group feed" });
+    return;
   }
 });
 
@@ -146,7 +181,10 @@ router.delete("/groups/leave", async (req, res) => {
   try {
     const userId = getUserId(req);
     const [membership] = await db.select().from(groupMembersTable).where(eq(groupMembersTable.userId, userId));
-    if (!membership) return res.status(404).json({ error: "Not in a group" });
+    if (!membership) {
+      res.status(404).json({ error: "Not in a group" });
+      return;
+    }
 
     const [group] = await db.select().from(groupsTable).where(eq(groupsTable.id, membership.groupId));
     if (group?.ownerId === userId) {
@@ -156,9 +194,11 @@ router.delete("/groups/leave", async (req, res) => {
       await db.delete(groupMembersTable).where(eq(groupMembersTable.id, membership.id));
     }
     res.json({ ok: true });
+    return;
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: "Failed to leave group" });
+    return;
   }
 });
 

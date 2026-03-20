@@ -1,13 +1,13 @@
 import React from "react";
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Platform } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useBottomTabBarHeight } from "@react-navigation/bottom-tabs";
 import { Feather, Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import * as Haptics from "expo-haptics";
 import { useAuth } from "@/lib/auth";
 import { useFinance } from "@/context/FinanceContext";
 import Colors from "@/constants/colors";
+import { useTabBarHeight } from "@/hooks/use-tab-bar-height";
 
 function formatCurrency(n: number) {
   return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(n);
@@ -39,7 +39,7 @@ function MenuItem({ icon, label, sublabel, onPress, color, rightIcon, badge }: a
 
 export default function MoreScreen() {
   const insets = useSafeAreaInsets();
-  const tabBarHeight = useBottomTabBarHeight();
+  const tabBarHeight = useTabBarHeight();
   const { user, isAuthenticated, login, logout } = useAuth();
   const { transactions, budget, healthScore } = useFinance();
 

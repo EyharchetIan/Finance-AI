@@ -1,7 +1,6 @@
 import React from "react";
 import { View, Text, StyleSheet, FlatList, TouchableOpacity, Platform } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useBottomTabBarHeight } from "@react-navigation/bottom-tabs";
 import { Feather } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
@@ -9,6 +8,7 @@ import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { useFinance } from "@/context/FinanceContext";
 import Colors from "@/constants/colors";
+import { useTabBarHeight } from "@/hooks/use-tab-bar-height";
 
 function formatCurrency(n: number) {
   return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(n);
@@ -16,6 +16,7 @@ function formatCurrency(n: number) {
 
 export default function SubscriptionsScreen() {
   const insets = useSafeAreaInsets();
+  const tabBarHeight = useTabBarHeight();
   const { token } = useAuth();
   const { transactions } = useFinance();
 
@@ -83,7 +84,7 @@ export default function SubscriptionsScreen() {
         <FlatList
           data={detected}
           keyExtractor={s => s.id?.toString()}
-          contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 40 }}
+          contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: tabBarHeight + 16 }}
           showsVerticalScrollIndicator={false}
           renderItem={({ item }) => (
             <View style={styles.subCard}>
